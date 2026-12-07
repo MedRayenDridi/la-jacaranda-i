@@ -91,6 +91,7 @@ function Journey3D({ onUnits, onSite, available, from }) {
         <img ref={poster} className={"jr3-poster" + (state.ready ? " off" : "")} src={asset("img/ext/ext4.jpg")} alt="" />
         {!state.ready && <div className="jr3-load"><span>{state.msg}</span><i /></div>}
 
+        <div className="jr3-vign" aria-hidden="true" />
         <div className="jr3-veil" ref={veil} />
         <div className="jr3-ui">
           <div className="jr3-bar"><i ref={bar} /></div>

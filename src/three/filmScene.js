@@ -17,11 +17,19 @@ export async function loadFilmManifest() {
   }
 }
 
+// picks the lightest frame size that still covers the screen in device pixels
+function pickSize(manifest) {
+  const sizes = (manifest.sizes || [{ dir: "", w: manifest.w }]).slice().sort((a, b) => a.w - b.w);
+  const need = Math.min(window.innerWidth * Math.min(window.devicePixelRatio || 1, 2), 2400) * 0.85;
+  return (sizes.find((z) => z.w >= need) || sizes[sizes.length - 1]).dir;
+}
+
 export function createFilmScene(canvas, manifest, onMsg = () => {}) {
   const ctx = canvas.getContext("2d", { alpha: false });
+  const size = pickSize(manifest);
   const frames = []; // { p, src, img, ok }
   manifest.segments.forEach((s, si) =>
-    s.p.forEach((p, i) => frames.push({ p, seg: si, src: asset(`film/${s.dir}/${String(i).padStart(3, "0")}.${manifest.ext || "webp"}`), img: null, ok: false }))
+    s.p.forEach((p, i) => frames.push({ p, seg: si, src: asset(`film/${s.dir}/${size ? size + "/" : ""}${String(i).padStart(3, "0")}.${manifest.ext || "webp"}`), img: null, ok: false }))
   );
   frames.sort((a, b) => a.p - b.p);
   let alive = true, lastP = 0, loaded = 0;
@@ -81,7 +89,9 @@ export function createFilmScene(canvas, manifest, onMsg = () => {}) {
     if (!a && !b) return;
     ctx.imageSmoothingQuality = "high";
     if (!a || !b || a === b) { blit((a || b).img, 1, W, H); ctx.globalAlpha = 1; return; }
-    const t = Math.min(1, Math.max(0, (p - a.p) / Math.max(b.p - a.p, 1e-6)));
+    // hold each frame and dissolve only around the midpoint: a long 50/50 blend reads as a double image
+    const raw = Math.min(1, Math.max(0, (p - a.p) / Math.max(b.p - a.p, 1e-6)));
+    const k = Math.min(1, Math.max(0, (raw - 0.3) / 0.4)), t = k * k * (3 - 2 * k);
     blit(a.img, 1, W, H);
     if (t > 0.002) blit(b.img, t, W, H);
     ctx.globalAlpha = 1;

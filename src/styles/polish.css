@@ -125,3 +125,11 @@
   .jr3-intro .cta .btn{flex:1 1 auto;height:44px}
   .jr3-cap,.jr3-intro.outro{bottom:86px}
 }
+
+/* ——— arrival film: photographic finish ——— */
+.jr3-canvas{image-rendering:auto;filter:contrast(1.03) saturate(1.06)}
+.jr3-vign{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(8,16,28,.28) 100%),linear-gradient(180deg,rgba(8,16,28,.18),transparent 22%)}
+.jr3-intro,.jr3-cap{background:rgba(255,255,255,.9);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border-color:rgba(255,255,255,.6)}
+.jr3-cap h2{letter-spacing:-.025em}
+.jr3-bar{height:3px;background:rgba(255,255,255,.35)}
+.jr3-lvl,.jr3-rail{background:rgba(255,255,255,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
