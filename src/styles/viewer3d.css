@@ -18,5 +18,5 @@
 .v3 .load{position:absolute;inset:0;display:grid;place-items:center;color:#334;font-weight:600}
 .v3 .lab{position:absolute;transform:translate(-50%,-100%);background:rgba(255,255,255,.92);color:#15171a;border-radius:10px;padding:4px 9px;font-size:13px;font-weight:600;white-space:nowrap;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .v3 .lab small{display:block;font-weight:500;color:#1d7550;font-size:11px}
-.v3 .lab.hot{background:#6a4d9f;color:#fff}.v3 .lab.hot small{color:#e6dcf7}
+.v3 .lab.hot{background:#22539f;color:#fff}.v3 .lab.hot small{color:#d7e3fb}
 
