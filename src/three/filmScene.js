@@ -27,25 +27,33 @@ function pickSize(manifest) {
 export function createFilmScene(canvas, manifest, onMsg = () => {}) {
   const ctx = canvas.getContext("2d", { alpha: false });
   const size = pickSize(manifest);
-  const frames = []; // { p, src, img, ok }
+  // frames are packed g×g per image (manifest.grid); each frame points at its sheet and cell
+  const g = manifest.grid || 1, per = g * g, sheets = new Map();
+  const sheetOf = (src) => { if (!sheets.has(src)) sheets.set(src, { src, img: null, ok: false, frames: [] }); return sheets.get(src); };
+  const frames = []; // { p, seg, sheet, cell }
   manifest.segments.forEach((s, si) =>
-    s.p.forEach((p, i) => frames.push({ p, seg: si, src: asset(`film/${s.dir}/${size ? size + "/" : ""}${String(i).padStart(3, "0")}.${manifest.ext || "webp"}`), img: null, ok: false }))
+    s.p.forEach((p, i) => {
+      const name = g > 1 ? String(Math.floor(i / per)).padStart(2, "0") : String(i).padStart(3, "0");
+      const sh = sheetOf(asset(`film/${s.dir}/${size ? size + "/" : ""}${name}.${manifest.ext || "webp"}`));
+      const f = { p, seg: si, sheet: sh, cell: i % per };
+      sh.frames.push(f); frames.push(f);
+    })
   );
   frames.sort((a, b) => a.p - b.p);
   let alive = true, lastP = 0, loaded = 0;
 
   // load coarse-to-fine: every 16th frame first so any scroll position has something close, then fill the gaps
-  const order = [];
-  for (const step of [16, 8, 4, 2, 1]) for (let i = 0; i < frames.length; i += step) if (!order.includes(i)) order.push(i);
+  const list = [...sheets.values()], order = [];
+  for (const step of [8, 4, 2, 1]) for (let i = 0; i < list.length; i += step) if (!order.includes(i)) order.push(i);
   const load = (i) =>
     new Promise((res) => {
-      const f = frames[i], img = new Image();
+      const sh = list[i], img = new Image();
       img.decoding = "async";
-      img.onload = () => { f.img = img; f.ok = true; loaded++; res(); };
+      img.onload = () => { sh.img = img; sh.ok = true; loaded += sh.frames.length; res(); };
       img.onerror = () => res();
-      img.src = f.src;
+      img.src = sh.src;
     });
-  const firstBatch = order.slice(0, Math.ceil(frames.length / 16));
+  const firstBatch = order.slice(0, Math.ceil(list.length / 8));
   const ready = (async () => {
     onMsg("Chargement du film…");
     await load(0);
@@ -56,7 +64,7 @@ export function createFilmScene(canvas, manifest, onMsg = () => {}) {
     const rest = order.slice(firstBatch.length);
     const lanes = 4;
     for (let k = 0; k < lanes; k++)
-      (async () => { for (let j = k; j < rest.length && alive; j += lanes) { await load(rest[j]); if (Math.abs(frames[rest[j]].p - lastP) < 0.05) draw(lastP); } })();
+      (async () => { for (let j = k; j < rest.length && alive; j += lanes) { await load(rest[j]); if (list[rest[j]].frames.some((f) => Math.abs(f.p - lastP) < 0.05)) draw(lastP); } })();
   });
 
   const fit = () => {
@@ -65,11 +73,12 @@ export function createFilmScene(canvas, manifest, onMsg = () => {}) {
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     return [w, h];
   };
-  const blit = (img, a, W, H) => {
-    const s = Math.max(W / img.naturalWidth, H / img.naturalHeight);
-    const w = img.naturalWidth * s, h = img.naturalHeight * s;
+  const blit = (f, a, W, H) => {
+    const img = f.sheet.img, fw = img.naturalWidth / g, fh = img.naturalHeight / g;
+    const sx = (f.cell % g) * fw, sy = Math.floor(f.cell / g) * fh;
+    const s = Math.max(W / fw, H / fh), w = fw * s, h = fh * s;
     ctx.globalAlpha = a;
-    ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+    ctx.drawImage(img, sx, sy, fw, fh, (W - w) / 2, (H - h) / 2, w, h);
   };
   // nearest loaded frames on either side of p, within the same segment (never blend across a cut)
   const around = (p) => {
@@ -77,8 +86,8 @@ export function createFilmScene(canvas, manifest, onMsg = () => {}) {
     if (hi < 0) hi = frames.length - 1;
     let lo = hi > 0 && frames[hi].p > p ? hi - 1 : hi;
     const seg = frames[lo].seg;
-    let a = lo; while (a >= 0 && (!frames[a].ok || frames[a].seg !== seg)) a--;
-    let b = Math.max(hi, lo); while (b < frames.length && (!frames[b].ok || frames[b].seg !== seg)) b++;
+    let a = lo; while (a >= 0 && (!frames[a].sheet.ok || frames[a].seg !== seg)) a--;
+    let b = Math.max(hi, lo); while (b < frames.length && (!frames[b].sheet.ok || frames[b].seg !== seg)) b++;
     return [a >= 0 ? frames[a] : null, b < frames.length ? frames[b] : null];
   };
   function draw(p) {
@@ -88,12 +97,12 @@ export function createFilmScene(canvas, manifest, onMsg = () => {}) {
     const [a, b] = around(p);
     if (!a && !b) return;
     ctx.imageSmoothingQuality = "high";
-    if (!a || !b || a === b) { blit((a || b).img, 1, W, H); ctx.globalAlpha = 1; return; }
+    if (!a || !b || a === b) { blit(a || b, 1, W, H); ctx.globalAlpha = 1; return; }
     // hold each frame and dissolve only around the midpoint: a long 50/50 blend reads as a double image
     const raw = Math.min(1, Math.max(0, (p - a.p) / Math.max(b.p - a.p, 1e-6)));
     const k = Math.min(1, Math.max(0, (raw - 0.3) / 0.4)), t = k * k * (3 - 2 * k);
-    blit(a.img, 1, W, H);
-    if (t > 0.002) blit(b.img, t, W, H);
+    blit(a, 1, W, H);
+    if (t > 0.002) blit(b, t, W, H);
     ctx.globalAlpha = 1;
   }
 
@@ -102,6 +111,6 @@ export function createFilmScene(canvas, manifest, onMsg = () => {}) {
     render: draw,
     reapply: () => draw(lastP),
     progress: () => loaded / frames.length,
-    dispose() { alive = false; frames.forEach((f) => { if (f.img) f.img.src = ""; }); },
+    dispose() { alive = false; list.forEach((sh) => { if (sh.img) sh.img.src = ""; }); },
   }));
 }
