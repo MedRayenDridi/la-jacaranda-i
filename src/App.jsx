@@ -71,7 +71,7 @@ export default function App() {
   return (
     <>
       <Header view={view} gestion={gestion} setGestion={setGestion} missingCount={missingCount} sync={sync} />
-      <main>
+      <main className={view === "accueil" ? "" : "page"}>
         {view === "accueil" && <Home units={units} ext={ext} status={status} onType={showType} onSite={openSite} onReal={realUnit} onImage={onImage} />}
         {view === "logements" && <Units units={units} ext={ext} status={status} store={records} gestion={gestion} filters={filters} setFilters={setFilters} onOpen={setOpenId} />}
         {view === "blocs" && <Availability units={units} status={status} onOpen={setOpenId} />}

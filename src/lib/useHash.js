@@ -6,7 +6,7 @@ export function useHashRoute() {
   const read = () => { const v = (window.location.hash || "#accueil").slice(1); return VIEWS.includes(v) ? v : "accueil"; };
   const [view, setView] = useState(read);
   useEffect(() => {
-    const on = () => { setView(read()); window.scrollTo(0, 0); };
+    const on = () => { setView(read()); window.scrollTo({ top: 0, behavior: "instant" }); };
     window.addEventListener("hashchange", on);
     return () => window.removeEventListener("hashchange", on);
   }, []);

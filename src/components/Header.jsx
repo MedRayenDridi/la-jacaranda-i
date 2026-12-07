@@ -1,4 +1,13 @@
+import { useEffect, useState } from "react";
+
 export default function Header({ view, gestion, setGestion, missingCount, sync }) {
+  // transparent over the arrival sequence, solid everywhere else
+  const [solid, setSolid] = useState(view !== "accueil");
+  useEffect(() => {
+    const on = () => { const j = document.querySelector(".jr"); setSolid(view !== "accueil" || !j || window.scrollY > j.offsetHeight - window.innerHeight - 10); };
+    on(); window.addEventListener("scroll", on, { passive: true }); window.addEventListener("resize", on);
+    return () => { window.removeEventListener("scroll", on); window.removeEventListener("resize", on); };
+  }, [view]);
   const link = (v, label, extra) => (
     <a href={"#" + v} aria-current={view === v ? "page" : undefined} className={extra}>{label}</a>
   );
@@ -6,8 +15,8 @@ export default function Header({ view, gestion, setGestion, missingCount, sync }
     try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); } catch (e) { /* not supported */ }
   };
   return (
-    <header className="top"><div className="wrap">
-      <a className="brand" href="#accueil"><b>LA JACARANDA I</b><span>Résidence · Chotrana 1, La Soukra</span></a>
+    <header className={"top" + (solid ? " solid" : "")}><div className="wrap">
+      <a className="brand" href="#accueil"><b>LA JACARANDA I</b><span>Chotrana · La Soukra</span></a>
       <nav className="nav" aria-label="Sections">
         {link("accueil", "La résidence")}
         {link("logements", "Les logements")}
@@ -17,6 +26,7 @@ export default function Header({ view, gestion, setGestion, missingCount, sync }
       </nav>
       <div className="tools">
         {gestion && <span className={"sync sync-" + sync.kind}>{sync.text}</span>}
+        <a className="btn pri cta-top" href="#logements">Choisir un logement</a>
         <div className="mode" role="group" aria-label="Mode">
           <button aria-pressed={!gestion} onClick={() => setGestion(false)}>Présentation</button>
           <button aria-pressed={gestion} onClick={() => setGestion(true)}>Gestion</button>

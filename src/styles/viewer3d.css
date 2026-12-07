@@ -1,0 +1,22 @@
+.v3{position:fixed;inset:0;z-index:80;background:#dfe7ea;display:none}
+.v3.on{display:block}
+.v3 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+.v3 .bar{position:absolute;inset:0 0 auto 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px 14px;background:linear-gradient(rgba(12,14,16,.7),transparent);color:#fff;pointer-events:none}
+.v3 .bar>*{pointer-events:auto}
+.v3 h3{font-size:24px}.v3 .sub{font-size:13px;opacity:.85}
+.v3 .grp{display:flex;gap:6px;flex-wrap:wrap}
+.v3 .tg{height:40px;padding:0 14px;border-radius:99px;border:1px solid rgba(255,255,255,.5);background:rgba(20,22,26,.55);color:#fff;font-weight:600;font-size:14px;backdrop-filter:blur(6px)}
+.v3 .tg[aria-pressed=true]{background:#fff;color:#15171a}
+.v3 .tg[data-m=dn]{display:inline-flex;align-items:center;gap:7px;margin-left:10px;border-color:rgba(255,255,255,.75)}
+.v3 .tg[data-m=dn][aria-pressed=true]{background:#2a2f4a;color:#ffe6b8;border-color:#ffe6b8}
+.v3 .x{background:rgba(20,22,26,.6);border-color:rgba(255,255,255,.5);color:#fff}
+.v3 .hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:rgba(20,22,26,.7);color:#fff;font-size:13px;padding:7px 12px;border-radius:99px;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+.v3 .pad{position:absolute;right:16px;bottom:56px;display:none;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,52px);gap:6px}
+.v3.walk .pad{display:grid}
+.v3 .pad button{border-radius:14px;border:1px solid rgba(255,255,255,.5);background:rgba(20,22,26,.6);color:#fff;font-size:20px;touch-action:none;user-select:none;-webkit-user-select:none}
+.v3 .cred{position:absolute;left:10px;bottom:6px;font-size:10px;color:rgba(20,22,26,.55);display:none}.v3.realm .cred{display:block}
+.v3 .load{position:absolute;inset:0;display:grid;place-items:center;color:#334;font-weight:600}
+.v3 .lab{position:absolute;transform:translate(-50%,-100%);background:rgba(255,255,255,.92);color:#15171a;border-radius:10px;padding:4px 9px;font-size:13px;font-weight:600;white-space:nowrap;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.v3 .lab small{display:block;font-weight:500;color:#1d7550;font-size:11px}
+.v3 .lab.hot{background:#6a4d9f;color:#fff}.v3 .lab.hot small{color:#e6dcf7}
+
