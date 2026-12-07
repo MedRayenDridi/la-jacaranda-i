@@ -15,8 +15,8 @@ export default function Header({ view, gestion, setGestion, missingCount, sync }
     try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); } catch (e) { /* not supported */ }
   };
   return (
-    <header className={"top" + (solid ? " solid" : "")}><div className="wrap">
-      <a className="brand" href="#accueil"><b>LA JACARANDA I</b><span>Chotrana · La Soukra</span></a>
+    <header className="top"><div className="wrap">
+      <a className="brand" href="#accueil"><b>La Jacaranda <em>I</em></b><span>Chotrana 1, La Soukra</span></a>
       <nav className="nav" aria-label="Sections">
         {link("accueil", "La résidence")}
         {link("logements", "Les logements")}

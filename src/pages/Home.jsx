@@ -4,12 +4,12 @@ import { useReveal } from "../lib/useReveal.js";
 import { go } from "../lib/useHash.js";
 
 const FEATURES = [
-  ["Duplex avec jardin", "Jusqu'à 165 m² de jardin privé, piscine pour les plus grands.", <path key="a" d="M3 20h18M5 20v-6l7-5 7 5v6M10 20v-4h4v4" />],
-  ["Terrasses à pergola", "Au deuxième étage, ouvertes sur la façade.", <path key="b" d="M3 9h18M5 9v11M19 9v11M7 5l-2 4M12 5v4M17 5l2 4M3 20h18" />],
-  ["Parking en sous-sol", "Places disponibles en option, 25 000 DT.", <><rect key="c" x="4" y="4" width="16" height="16" rx="2" /><path key="d" d="M9 16V8h4a2.5 2.5 0 0 1 0 5H9" /></>],
-  ["Rues plantées", "Haies, palmiers et jacarandas le long des façades.", <path key="e" d="M12 21V11M12 11c-4 0-6-3-6-6 3 0 6 2 6 6zm0 0c4 0 6-3 6-6-3 0-6 2-6 6z" />],
+  ["Duplex avec jardin", "Jusqu'à 165 m² de jardin privé, piscine pour les plus grands."],
+  ["Terrasses à pergola", "Au deuxième étage, ouvertes sur la façade."],
+  ["Parking en sous-sol", "Places en option, 25 000 DT la place."],
+  ["Rues plantées", "Haies, palmiers et jacarandas le long des façades."],
 ];
-const GALLERY = [[0, "w"], [1, "h"], [4, "h"], [3, "t"], [2, "t"]];
+const GALLERY = [[0, "w", "La façade sur rue, d'un bout à l'autre du bloc"], [1, "h", "L'angle d'un bloc et sa terrasse"], [4, "h", "Façade côté rue"], [3, "t", "La rue intérieure, en journée"], [2, "t", "La même rue, le soir"]];
 
 export default function Home({ units, ext, status, onType, onSite, onReal, onImage }) {
   const ok = units.filter((u) => status(u) === "dispo");
@@ -20,35 +20,36 @@ export default function Home({ units, ext, status, onType, onSite, onReal, onIma
       <Journey onUnits={() => go("logements")} onSite={onSite} available={ok.length} from={from ? dt(from) : ""} />
 
       <section className="sec"><div className="wrap">
-        <div className="statement rv">
-          <div className="kicker">La Jacaranda I</div>
-          <p className="big">Huit blocs blancs aux <em>pilastres et corniches</em>, des duplex qui s'ouvrent sur leur jardin, des terrasses sous pergola et des rues bordées de <em>jacarandas</em>.</p>
+        <div className="statement">
+          <div className="rv">
+            <div className="idx">(02) <span>Le projet</span></div>
+            <p className="aside">Chotrana 1, La Soukra. Un quartier résidentiel de villas, au nord de Tunis.</p>
+          </div>
+          <p className="big rv">Huit blocs blancs aux pilastres et corniches, des duplex qui s'ouvrent <em>sur leur jardin</em>, des terrasses sous pergola, et des rues bordées de <em>jacarandas</em> qui fleurissent au printemps.</p>
         </div>
         <div className="stats rv">
-          <div><b>8</b><span>Blocs, de A à H</span></div>
-          <div><b>{units.length}</b><span>Logements</span></div>
-          <div><b>{ok.length}</b><span>Disponibles</span></div>
-          <div><b>{units.length ? Math.round(from / 1000) + "k" : "–"}</b><span>DT, prix d'entrée</span></div>
+          <div><b>8</b><span>blocs, de A à H</span></div>
+          <div><b>{units.length}</b><span>logements, du S+1 au duplex</span></div>
+          <div><b>{ok.length}</b><span>encore disponibles</span></div>
+          <div><b>{units.length ? Math.round(from / 1000) : "–"}<sup>k DT</sup></b><span>pour le premier prix</span></div>
         </div>
       </div></section>
 
-      <section className="sec alt"><div className="wrap">
-        <div className="shead rv"><div><div className="kicker">Les résidences</div><h2 className="h2">Cinq façons <em>d'habiter</em></h2></div><p>Du deux-pièces au duplex de 240 m². Choisissez un type pour voir les logements, leurs plans et leurs prix.</p></div>
-        <div className="typos">
-          {TYPES.map((t, n) => {
+      <section className="sec white"><div className="wrap">
+        <div className="shead rv"><div><div className="idx">(03) <span>Les logements</span></div><h2 className="h2">Cinq façons <em>d'habiter</em></h2></div><p>Du deux-pièces au grand duplex avec piscine. Cliquez sur une ligne pour voir les logements de ce type, leurs plans et leurs prix.</p></div>
+        <div className="tlist rv">
+          {TYPES.map((t) => {
             const l = units.filter((u) => u.type === t), okT = l.filter((u) => status(u) === "dispo"), pic = [...l].sort((a, c) => c.surf - a.surf).find((u) => u.imgs.length);
             if (!l.length) return null;
             const s = l.map((u) => u.surf), lo = Math.min(...s), hi = Math.max(...s), p = Math.min(...(okT.length ? okT : l).map(price));
             return (
-              <button className="typo rv" style={{ transitionDelay: n * 70 + "ms" }} key={t} onClick={() => onType(t)}>
+              <button className="trow" key={t} onClick={() => onType(t)}>
                 <div className="im">{pic && <img loading="lazy" src={asset("img/thumbs2/" + pic.imgs[0].src)} alt={"Plan type " + short(t)} />}</div>
-                <div className="bd">
-                  <h3>{short(t)}</h3>
-                  <div className="sub">{Math.round(lo) === Math.round(hi) ? m2(lo) : Math.round(lo) + " à " + Math.round(hi)} m²{t.startsWith("DU") ? " · jardin privé" : ""}</div>
-                  <div className="pr">À partir de<b>{dt(p)}</b></div>
-                  <div className="avbar"><i style={{ width: (okT.length / l.length) * 100 + "%" }} /></div>
-                  <div className="av">{okT.length} disponible{okT.length > 1 ? "s" : ""} sur {l.length}</div>
-                </div>
+                <h3>{t.startsWith("DU") ? <>Duplex <em>{t.slice(3)}</em></> : t}</h3>
+                <div><span className="k">Surface</span><span className="v">{Math.round(lo) === Math.round(hi) ? m2(lo) : Math.round(lo) + "–" + Math.round(hi)} m²</span></div>
+                <div className="hide-s"><span className="k">À partir de</span><span className="v p">{dt(p)}</span></div>
+                <div className="av hide-s">{okT.length} sur {l.length} disponibles<i><b style={{ width: (okT.length / l.length) * 100 + "%" }} /></i></div>
+                <span className="go" aria-hidden="true">→</span>
               </button>
             );
           })}
@@ -56,33 +57,31 @@ export default function Home({ units, ext, status, onType, onSite, onReal, onIma
       </div></section>
 
       <section className="sec"><div className="wrap split">
-        <div className="ph"><img src={asset("img/ext/ext2.jpg")} alt="Angle d'un bloc de la résidence" loading="lazy" /></div>
+        <figure className="ph rv"><img src={asset("img/ext/ext2.jpg")} alt="Angle d'un bloc de la résidence" loading="lazy" /><figcaption><span>Angle d'un bloc, côté rue</span><span>Image de synthèse</span></figcaption></figure>
         <div className="rv">
-          <div className="kicker">L'architecture</div>
-          <h2 className="h2">Le classicisme, <em>à hauteur d'homme.</em></h2>
-          <p className="lead">Deux étages seulement, des façades blanches rythmées de pilastres, des corniches et des menuiseries bronze. Au rez-de-chaussée, les duplex prolongent le séjour sur leur jardin ; au dernier niveau, les terrasses s'abritent sous des pergolas.</p>
-          <ul className="feat">
-            {FEATURES.map(([t, d, icon]) => <li key={t}><svg viewBox="0 0 24 24" aria-hidden="true">{icon}</svg><span><b>{t}</b>{d}</span></li>)}
-          </ul>
+          <div className="idx">(04) <span>L'architecture</span></div>
+          <h2 className="h2">Le classique, <em>à taille humaine.</em></h2>
+          <p className="lead">Deux étages seulement. Des façades blanches rythmées de pilastres, des corniches, des menuiseries couleur bronze. En bas, les duplex prolongent le séjour sur leur jardin ; en haut, les terrasses s'abritent sous des pergolas.</p>
+          <ul className="feat">{FEATURES.map(([t, d]) => <li key={t}><b>{t}</b>{d}</li>)}</ul>
         </div>
       </div></section>
 
-      <section className="dark">
-        <img className="bgimg" src={asset("img/ext/ext3.jpg")} alt="" loading="lazy" />
-        <div className="wrap rv">
-          <div className="kicker">En 3D</div>
-          <h2 className="h2" style={{ maxWidth: "14ch" }}>Visitez la résidence <em>avant sa livraison.</em></h2>
-          <p>Faites le tour des huit blocs depuis la rue, de jour comme de nuit, traversez le parc, puis entrez dans un duplex meublé, pièce par pièce, à hauteur d'yeux.</p>
-          <div className="cta"><button className="btn pri" onClick={onSite}>Maquette 3D de la résidence</button><button className="btn light" onClick={() => onReal("A0-1")}>Visiter le duplex A0-1</button></div>
+      <section className="sec alt"><div className="wrap tri">
+        <div className="rv">
+          <div className="idx">(05) <span>La maquette</span></div>
+          <h2 className="h2">Faites le tour, <em>à votre rythme.</em></h2>
+          <p>La maquette 3D de toute la résidence : les huit blocs, les rues, le parc, de jour comme de nuit. Et un duplex meublé à visiter pièce par pièce, à hauteur d'yeux.</p>
+          <div className="cta"><button className="btn pri" onClick={onSite}>Ouvrir la maquette 3D</button><button className="btn" onClick={() => onReal("A0-1")}>Visiter le duplex A0-1</button></div>
         </div>
-      </section>
+        <figure className="shot rv"><img src={asset("img/ext/ext3.jpg")} alt="La rue de la résidence le soir" loading="lazy" /><span className="tag">Le soir, rue intérieure</span></figure>
+      </div></section>
 
       <section className="sec"><div className="wrap">
-        <div className="shead rv"><div><div className="kicker">Galerie</div><h2 className="h2">Vues de <em>la résidence</em></h2></div><p>Images de synthèse du projet, non contractuelles.</p></div>
+        <div className="shead rv"><div><div className="idx">(06) <span>Galerie</span></div><h2 className="h2">Vues de <em>la résidence</em></h2></div><p>Images de synthèse du promoteur, non contractuelles.</p></div>
         <div className="gal rv">
-          {GALLERY.filter(([i]) => ext[i]).map(([i, c]) => (
-            <button key={i} className={c} onClick={() => onImage(asset("img/ext/" + ext[i].src), "Résidence La Jacaranda I")} aria-label={"Agrandir la vue " + (i + 1)}>
-              <img src={asset("img/ext/" + ext[i].src)} alt="Vue de la résidence" loading="lazy" />
+          {GALLERY.filter(([i]) => ext[i]).map(([i, c, cap]) => (
+            <button key={i} className={c} onClick={() => onImage(asset("img/ext/" + ext[i].src), cap)} aria-label={"Agrandir : " + cap}>
+              <img src={asset("img/ext/" + ext[i].src)} alt={cap} loading="lazy" />
             </button>
           ))}
         </div>

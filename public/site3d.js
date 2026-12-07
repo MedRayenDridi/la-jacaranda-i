@@ -368,7 +368,7 @@
   function daySky() {
     return cv(2048, 1024, (g, w, h) => {
       const hz = h * HZ, gr = g.createLinearGradient(0, 0, 0, hz);
-      gr.addColorStop(0, "#2f6fb8"); gr.addColorStop(.35, "#4f8bcf"); gr.addColorStop(.7, "#8dbbe4"); gr.addColorStop(.9, "#c6dcee"); gr.addColorStop(1, "#e8eef0");
+      gr.addColorStop(0, "#6f9fd2"); gr.addColorStop(.35, "#8db5df"); gr.addColorStop(.7, "#b9d2ea"); gr.addColorStop(.9, "#dbe6ee"); gr.addColorStop(1, "#ecefec");
       g.fillStyle = gr; g.fillRect(0, 0, w, hz); g.fillStyle = "#e8eef0"; g.fillRect(0, hz, w, h - hz);
       // warm glow toward the sun's azimuth
       const sx = w * .62, sg = g.createRadialGradient(sx, hz * .55, 0, sx, hz * .55, w * .22); sg.addColorStop(0, "rgba(255,246,226,.55)"); sg.addColorStop(1, "rgba(255,246,226,0)"); g.fillStyle = sg; g.fillRect(0, 0, w, hz);
@@ -439,7 +439,7 @@
     for (const [list, z, rot] of [[["H", "E", "D", "A"], -FZ, Math.PI], [["B", "C", "F", "G"], FZ, 0]]) { BASE = new T.Matrix4().compose(new T.Vector3(0, 0, z), new T.Quaternion().setFromEuler(new T.Euler(0, rot, 0)), new T.Vector3(1, 1, 1)); res.push({ r: row(list), z, rot }); }
     BASE = null;
     const L = Math.max(res[0].r.L, res[1].r.L);
-    box("ground", 900, .02, 900, 0, -.04, 0); box("lawn", L + 60, .03, 2 * FZ + 24, 0, -.02, 0);
+    box("ground", 2400, .02, 2400, 0, -.04, 0); box("lawn", L + 60, .03, 2 * FZ + 24, 0, -.02, 0);
     box("pave", L + 2, .04, BACK * 2, 0, .01, 0);
     // side streets and the duplex gardens with pools at both ends
     [-1, 1].forEach(sx => { box("asphalt", 8, .05, 2 * FZ + 40, sx * (L / 2 + 20), 0, 0); [-1, 1].forEach(sz => { const px = sx * (L / 2 + 7.5), pz = sz * (FZ - 7); box("deck", 7, .06, 11.4, px, .02, pz); box("curb", 4.8, .14, 9.8, px, .06, pz); box("water", 4.2, .15, 9.2, px, .12, pz); box("white", .3, 1.7, 14, sx * (L / 2 + 12.4), .85, pz); box("hedge", .6, 1.3, 14, sx * (L / 2 + 12.8), .65, pz); for (let k = 0; k < 2; k++) { box("trim", .7, .1, 1.9, px + sx * 3.3, .3, pz - 2 + k * 2.6); box("curb", .7, .25, 1.9, px + sx * 3.3, .14, pz - 2 + k * 2.6); } tree("palm", px - sx * 3.6, pz + sz * 4.6, .8); }); });

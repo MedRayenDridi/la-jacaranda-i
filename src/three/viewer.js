@@ -179,4 +179,4 @@ function siteLabels(){const c=$("#v3c"),w=c.clientWidth,h=c.clientHeight;V.site.
 function close3D(){$("#v3").classList.remove("on");cancelAnimationFrame(V.raf);H.onClose()}
 export function handleModeClick(m){const k=m.dataset.m;if(k==="walk")setWalk(true);else if(k==="orbit")setWalk(false);else if(k.startsWith("rl:"))realLevel(k.slice(3));else if(k.startsWith("sv:"))siteView(k.slice(3));else if(k==="dn")siteNight(!V.night);else if(k.startsWith("lv:")){buildUnit(V.cur.u,k.slice(3))}}
 export const isOpen=()=>!!$("#v3")?.classList.contains("on");
-export { open3D, openReal, openSite, close3D, REAL };
+export { open3D, openReal, openSite, close3D, REAL, load3 };
