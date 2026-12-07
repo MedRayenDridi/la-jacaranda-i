@@ -20,6 +20,7 @@ function Viewer3D({ onClose }) {
         <button className="x" id="v3x" aria-label="Fermer la 3D" onClick={onClose}>×</button>
       </div>
       <div className="pad" aria-label="Déplacement"><span /><button data-mv="f" aria-label="Avancer">▲</button><span /><button data-mv="l" aria-label="Tourner à gauche">◀</button><button data-mv="b" aria-label="Reculer">▼</button><button data-mv="r" aria-label="Tourner à droite">▶</button></div>
+      <div className="tour" id="v3tour" />
       <div className="hint" id="v3h" />
       <div className="cred" id="v3cred">Meubles et voitures 3D : Wayfair, DGG, Khronos Group · CC BY 4.0 / CC0</div>
     </div>

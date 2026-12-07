@@ -25,15 +25,16 @@ function v3init(){
   addEventListener("keydown",e=>{if($("#v3").classList.contains("on"))V.keys[e.key.toLowerCase()]=true});
   addEventListener("keyup",e=>{V.keys[e.key.toLowerCase()]=false});
   let drag=null;
-  c.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};if(V.walk)c.setPointerCapture(e.pointerId)});
-  c.addEventListener("pointermove",e=>{if(V.site&&!drag)siteHover(e);if(!drag||!V.walk)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;V.yaw-=dx*.005;V.pitch=Math.max(-1.2,Math.min(1.2,V.pitch-dy*.005))});
-  c.addEventListener("pointerup",e=>{if(drag&&V.site&&Math.abs(e.clientX-drag.sx)+Math.abs(e.clientY-drag.sy)<6)siteClick(e);drag=null});
+  c.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};if(V.walk||V.touring){c.setPointerCapture(e.pointerId);V.dragging=true}});
+  c.addEventListener("pointermove",e=>{if(V.site&&!drag)siteHover(e);if(!drag||!(V.walk||V.touring))return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;if(V.touring&&V.tour){V.tour.yo-=dx*.005;V.tour.po=Math.max(-1,Math.min(1,V.tour.po-dy*.005));return}V.yaw-=dx*.005;V.pitch=Math.max(-1.2,Math.min(1.2,V.pitch-dy*.005))});
+  c.addEventListener("pointerup",e=>{V.dragging=false;if(drag&&V.site&&Math.abs(e.clientX-drag.sx)+Math.abs(e.clientY-drag.sy)<6)siteClick(e);drag=null});
+  c.addEventListener("wheel",e=>{if(V.touring){e.preventDefault();V.wheel=(V.wheel||0)+Math.sign(e.deltaY)*.35}},{passive:false});
   document.querySelectorAll(".pad button").forEach(b=>{const k=b.dataset.mv;b.addEventListener("pointerdown",e=>{e.preventDefault();V.mv[k]=true});["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>{V.mv[k]=false}))});
 }
 function v3clear(){
   cancelAnimationFrame(V.raf);
   if(V.scene)V.scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){[].concat(o.material).forEach(m=>{if(m.map)m.map.dispose();m.dispose()})}});
-  V.scene=new THREE.Scene();V.walk=false;V.site=null;V.labels=[];V.real=null;V.eye=1.6;
+  V.scene=new THREE.Scene();V.walk=false;V.touring=false;V.tour=null;$("#v3")&&$("#v3").classList.remove("touring");V.site=null;V.labels=[];V.real=null;V.eye=1.6;
 }
 function lights(span,sky){
   const T=THREE,s=V.scene;s.background=new T.Color(sky);
@@ -44,7 +45,7 @@ function lights(span,sky){
 function loop(){
   const T=THREE,clk=new T.Clock();
   const tick=()=>{V.raf=requestAnimationFrame(tick);const dtm=Math.min(clk.getDelta(),.05);
-    if(V.walk)walkStep(dtm);else V.ctl.update();
+    if(V.touring)tourStep(dtm);else if(V.walk)walkStep(dtm);else V.ctl.update();
     if(V.site)siteLabels();
     V.r.render(V.scene,V.cam)};tick();
 }
@@ -83,12 +84,13 @@ function buildUnit(u,src){
 }
 function free(x,z){const c=V.cell,r=.22;for(const[dx,dz]of[[0,0],[r,0],[-r,0],[0,r],[0,-r]]){const gx=Math.floor((x+dx)/c+V.ox),gz=Math.floor((z+dz)/c+V.oz);if(gx<0||gz<0||gx>=V.gw||gz>=V.gh)return false;if(V.grid[gz*V.gw+gx])return false}return true}
 function setWalk(on){
+  if(on&&V.touring)setTour(false);if(!on&&V.touring){V.walk=false;return}
   V.walk=on;$("#v3").classList.toggle("walk",on);
   if(V.real){const lvl=V.rlv==="1"?1:0,s=V.real.starts[lvl];V.grid=V.real.grids[lvl];V.start=[s.x,s.z];V.eye=s.y+1.6;V.real.groups.roof.visible=on?lvl===1:V.rlv==="all";V.real.groups.L[1].visible=on?true:V.rlv!=="0"}
   if(on){V.ctl.enabled=false;V.pos=[...V.start];V.yaw=0;V.pitch=-.08;V.cam.fov=V.real?62:70;$("#v3h").textContent="Glissez pour regarder · flèches ou ZQSD pour marcher"}
   else{V.ctl.enabled=true;V.cam.fov=45;if(V.home){V.cam.position.copy(V.home[0]);V.ctl.target.copy(V.home[1])}else{const s=Math.max(V.W,V.H);V.cam.position.set(0,s*.95,s*.78);V.ctl.target.set(0,0,0)}$("#v3h").textContent="Glissez pour tourner · pincez ou molette pour zoomer"}
   V.cam.updateProjectionMatrix();
-  document.querySelectorAll("#v3modes .tg").forEach(b=>{if(!b.dataset.m.startsWith("lv:"))b.setAttribute("aria-pressed",(b.dataset.m==="walk")===on)});
+  document.querySelectorAll("#v3modes .tg").forEach(b=>{const m=b.dataset.m;if(m==="walk")b.setAttribute("aria-pressed",on);else if(m==="orbit")b.setAttribute("aria-pressed",!on);else if(m==="tour")b.setAttribute("aria-pressed",false)});
 }
 function walkStep(d){
   const k=V.keys,f=(k.arrowup||k.z||k.w||V.mv.f?1:0)-(k.arrowdown||k.s||V.mv.b?1:0),t=(k.arrowleft||k.q||k.a||V.mv.l?1:0)-(k.arrowright||k.d||V.mv.r?1:0);
@@ -97,10 +99,111 @@ function walkStep(d){
   V.cam.position.set(V.pos[0],V.eye,V.pos[1]);V.cam.rotation.set(V.pitch,V.yaw,0,"YXZ");
 }
 
+
+/* guided tour of the furnished house: a route through every room, planned on the walk grid so it never crosses a wall.
+   It plays on its own; drag to look around (pauses), wheel/arrows to move along it, room buttons to jump. */
+const TOUR=[
+  {n:"Entrée",l:0,p:[181,96],t:[150,128]},
+  {n:"Séjour",l:0,p:[126,140],t:[156,102],ty:-.45},
+  {n:"Cuisine",l:0,p:[188,112],t:[252,135]},
+  {n:"Salle à manger",l:0,p:[178,204],t:[122,206],ty:-.35},
+  {n:"Salon jardin",l:0,p:[192,244],t:[128,296],ty:-.5},
+  {n:"Escalier",l:0,p:[222,262],t:[222,190],stair:true},
+  {n:"Palier",l:1,p:[188,196],t:[140,206],tl:0,ty:-.6},
+  {n:"Chambre 3",l:1,p:[164,268],t:[124,296],ty:-.75},
+  {n:"Chambre parentale",l:1,p:[154,142],t:[130,108],ty:-.8},
+  {n:"Chambre 2",l:1,p:[210,150],t:[246,120],ty:-.8},
+];
+function tourGrid(l){
+  const R=V.real,g=R.grids[l],w=R.gw,h=R.gh,r=5,o=new Uint8Array(w*h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(g[y*w+x]){for(let yy=Math.max(0,y-r);yy<=Math.min(h-1,y+r);yy++)for(let xx=Math.max(0,x-r);xx<=Math.min(w-1,x+r);xx++)o[yy*w+xx]=1}
+  return o;
+}
+function nearFree(G,w,h,x,y){x=Math.round(x);y=Math.round(y);if(!G[y*w+x])return[x,y];for(let d=1;d<25;d++)for(let dy=-d;dy<=d;dy++)for(let dx=-d;dx<=d;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<w&&Y<h&&!G[Y*w+X])return[X,Y]}return[x,y]}
+function astar(G,w,h,a,b){
+  const N=w*h,gs=new Float32Array(N).fill(1e9),from=new Int32Array(N).fill(-1),open=[],cl=new Uint8Array(N),S=a[1]*w+a[0],E=b[1]*w+b[0];
+  const hh=i=>Math.hypot(i%w-b[0],(i/w|0)-b[1]);gs[S]=0;open.push([hh(S),S]);
+  const D=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]];
+  while(open.length){let bi=0;for(let i=1;i<open.length;i++)if(open[i][0]<open[bi][0])bi=i;const[,c]=open.splice(bi,1)[0];if(c===E)break;if(cl[c])continue;cl[c]=1;
+    const cx=c%w,cy=c/w|0;for(const[dx,dy,dc]of D){const X=cx+dx,Y=cy+dy;if(X<0||Y<0||X>=w||Y>=h)continue;const n=Y*w+X;if(G[n]||cl[n])continue;const ng=gs[c]+dc;if(ng<gs[n]){gs[n]=ng;from[n]=c;open.push([ng+hh(n),n])}}}
+  if(from[E]<0&&S!==E)return[a,b];const p=[];for(let c=E;c>=0;c=from[c]){p.push([c%w,c/w|0]);if(c===S)break}return p.reverse();
+}
+function sight(G,w,a,b){const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1]));for(let i=1;i<n;i++){const x=Math.round(a[0]+(b[0]-a[0])*i/n),y=Math.round(a[1]+(b[1]-a[1])*i/n);if(G[y*w+x])return false}return true}
+function pull(G,w,p){if(p.length<3)return p;const o=[p[0]];let i=0;while(i<p.length-1){let j=p.length-1;while(j>i+1&&!sight(G,w,p[i],p[j]))j--;o.push(p[j]);i=j}return o}
+function buildTour(){
+  const T=THREE,R=V.real,C=R.cell,wx=x=>(x-R.ox)*C,wz=y=>(y-R.oz)*C,lv=V.realM.levels,eye=l=>lv[l].y0+1.58;
+  const G=[tourGrid(0),tourGrid(1)],w=R.gw,h=R.gh,pts=[],marks=[];
+  const add=(x,y,l,yy)=>{const v=new T.Vector3(wx(x),yy??eye(l),wz(y));if(!pts.length||pts[pts.length-1].distanceTo(v)>.05)pts.push(v)};
+  TOUR.forEach((st,i)=>{
+    const prev=TOUR[i-1];
+    if(prev&&prev.stair){const sx=V.realM.stairs,cx=sx.x+sx.w/2,top=sx.y-sx.len;add(cx,sx.y-4,0);add(cx,top+20,0,lv[1].y0*.7+1.58);add(cx,top-2,1)}
+    if(!prev||prev.l!==st.l){const a=nearFree(G[st.l],w,h,...st.p);add(...a,st.l)}
+    else{const a=nearFree(G[st.l],w,h,...prev.p),b=nearFree(G[st.l],w,h,...st.p);pull(G[st.l],w,astar(G[st.l],w,h,a,b)).slice(1).forEach(q=>add(q[0],q[1],st.l))}
+    marks.push({i:pts.length-1,st});
+  });
+  const curve=new T.CatmullRomCurve3(pts,false,"centripetal",.5),L=curve.getLength(),us=curve.getUtoTmapping?null:null;
+  // arc length of each stop: nearest curve sample to its point
+  const N=Math.max(200,Math.round(L*40)),samp=[];for(let k=0;k<=N;k++)samp.push(curve.getPointAt(k/N));
+  const stops=marks.map(m=>{const P=pts[m.i];let bk=0,bd=1e9;samp.forEach((q,k)=>{const d=q.distanceToSquared(P);if(d<bd){bd=d;bk=k}});
+    return{n:m.st.n,l:m.st.l,s:bk/N*L,t:new T.Vector3(wx(m.st.t[0]),eye(m.st.tl??m.st.l)+(m.st.ty??-.25),wz(m.st.t[1]))}});
+  V.tour={curve,L,stops,s:0,play:true,dwell:0,cur:0,yo:0,po:0,idle:0,sweep:0};
+  tourUI();
+}
+function tourUI(){
+  const el=$("#v3tour");if(!el)return;const t=V.tour;
+  el.innerHTML=`<div class="tr-rooms">${t.stops.map((s,i)=>`<button data-i="${i}">${s.n}</button>`).join("")}</div>
+  <div class="tr-ctl"><button class="tr-b" data-a="prev" aria-label="Pièce précédente">‹</button><button class="tr-b tr-p" data-a="play" aria-label="Lecture ou pause"></button><button class="tr-b" data-a="next" aria-label="Pièce suivante">›</button>
+  <div class="tr-name"><small>Pièce</small><b></b></div><div class="tr-bar"><i></i>${t.stops.map(s=>`<em style="left:${s.s/t.L*100}%"></em>`).join("")}</div></div>`;
+  el.onclick=e=>{const b=e.target.closest("button");if(!b)return;const T_=V.tour;
+    if(b.dataset.i){T_.goto=+b.dataset.i;T_.play=true;T_.dwell=0}
+    else if(b.dataset.a==="play"){T_.play=!T_.play;T_.idle=0}
+    else if(b.dataset.a==="next"){T_.goto=Math.min(T_.stops.length-1,T_.cur+1);T_.play=true;T_.dwell=0}
+    else if(b.dataset.a==="prev"){T_.goto=Math.max(0,T_.cur-1);T_.play=true;T_.dwell=0}};
+  el.querySelector(".tr-bar").onclick=e=>{const r=e.currentTarget.getBoundingClientRect();V.tour.s=clamp01((e.clientX-r.left)/r.width)*V.tour.L;V.tour.goto=null;V.tour.dwell=0};
+}
+const clamp01=v=>Math.max(0,Math.min(1,v));
+function tourStep(d){
+  const t=V.tour,T=THREE;if(!t)return;
+  const k=V.keys;let man=(k.arrowup||k.z||k.w?1:0)-(k.arrowdown||k.s?1:0);if(V.mv.f)man=1;if(V.mv.b)man=-1;
+  if(V.wheel){man+=V.wheel;V.wheel=0}
+  if(man){t.play=false;t.goto=null;t.s=Math.max(0,Math.min(t.L,t.s+man*d*1.4))}
+  // current room: last stop passed
+  let ci=0;t.stops.forEach((s,i)=>{if(t.s>=s.s-.3)ci=i});t.cur=ci;
+  if(t.goto!=null){const g=t.stops[t.goto].s,dir=Math.sign(g-t.s),sp=Math.min(Math.abs(g-t.s),d*(Math.abs(g-t.s)>6?3:1.2));t.s+=dir*sp;if(Math.abs(g-t.s)<.01){t.s=g;t.goto=null;t.dwell=.001}}
+  else if(t.play&&!V.dragging){
+    if(t.dwell>0){t.dwell+=d;if(t.dwell>5.5){t.dwell=0;if(ci===t.stops.length-1)t.play=false;else t.s+=.02}}
+    else{const nx=t.stops.find(s=>s.s>t.s+.02);const step=d*.75;if(nx&&t.s+step>=nx.s){t.s=nx.s;t.dwell=.001}else t.s=Math.min(t.L,t.s+step);if(t.s>=t.L)t.play=false}
+  }
+  const u=t.s/t.L,P=t.curve.getPointAt(u),A=t.curve.getPointAt(Math.min(1,u+1.2/t.L));
+  let fw=A.clone().sub(P);if(fw.lengthSq()<1e-6)fw.set(0,0,-1);fw.normalize();
+  // near a stop, turn toward what the room is about; while dwelling, sweep gently across it
+  let nb=null,nd=1e9;t.stops.forEach(s=>{const dd=Math.abs(s.s-t.s);if(dd<nd){nd=dd;nb=s}});
+  const wgt=1-Math.min(1,nd/1.8),wt=wgt*wgt*(3-2*wgt);
+  const tg=nb.t.clone().sub(P).normalize(),dir=fw.clone().lerp(tg,wt).normalize();
+  if(t.dwell>0)t.sweep+=d;else t.sweep*=Math.pow(.2,d);
+  const sw=t.dwell>0?Math.sin(t.sweep*.55)*.38:0;
+  let yaw=Math.atan2(-dir.x,-dir.z)+sw,pitch=Math.asin(Math.max(-.9,Math.min(.9,dir.y)));
+  // user look offset, eased back once the tour moves again
+  if(!V.dragging&&t.play){t.yo*=Math.pow(.25,d);t.po*=Math.pow(.25,d)}
+  V.yawS=V.yawS==null?yaw:V.yawS+angDiff(yaw,V.yawS)*(1-Math.pow(.02,d));V.pitS=V.pitS==null?pitch:V.pitS+(pitch-V.pitS)*(1-Math.pow(.02,d));
+  V.cam.position.copy(P);V.cam.rotation.set(Math.max(-1.3,Math.min(1.3,V.pitS+t.po)),V.yawS+t.yo,0,"YXZ");
+  const onUp=P.y>V.realM.levels[1].y0+.5;V.real.groups.roof.visible=onUp;V.real.groups.L[1].visible=true;
+  // UI
+  const el=$("#v3tour");if(el){if(el._c!==ci){el._c=ci;el.querySelector(".tr-name b").textContent=t.stops[ci].n;el.querySelectorAll(".tr-rooms button").forEach((b,i)=>b.setAttribute("aria-pressed",i===ci))}
+    el.querySelector(".tr-bar i").style.transform=`scaleX(${t.s/t.L})`;const pp=el.querySelector(".tr-p");const st=t.play?"pause":"play";if(pp._s!==st){pp._s=st;pp.innerHTML=t.play?'<svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>':'<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>'}}
+}
+const angDiff=(a,b)=>{let d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d};
+function setTour(on){
+  V.touring=on;$("#v3").classList.toggle("touring",on);
+  if(on){V.walk=false;$("#v3").classList.remove("walk");V.ctl.enabled=false;V.cam.fov=66;V.cam.updateProjectionMatrix();V.yawS=null;V.pitS=null;if(V.tour){V.tour.play=true}
+    $("#v3h").textContent="Glissez pour regarder autour · molette ou flèches pour avancer";}
+  document.querySelectorAll("#v3modes .tg").forEach(b=>{const m=b.dataset.m;if(m==="tour")b.setAttribute("aria-pressed",on);if(on&&(m==="walk"||m==="orbit"))b.setAttribute("aria-pressed",false)});
+}
+
 /* detailed furnished model */
 async function openReal(u){
   V.home=null;V.rlv="all";
-  v3ui(`${u.id} · maison meublée en 3D`,`${typeName(u.type)} · illustration d'après les plans, non contractuelle`,[["orbit","Maquette",true],["walk","Visite"],["rl:all","Maison",true],["rl:0","RDC"],["rl:1","Étage"]],"Glissez pour tourner · pincez ou molette pour zoomer");
+  v3ui(`${u.id} · maison meublée en 3D`,`${typeName(u.type)} · illustration d'après les plans, non contractuelle`,[["tour","Visite guidée",true],["walk","Visite libre"],["orbit","Maquette"],["rl:all","Maison",true],["rl:0","RDC"],["rl:1","Étage"]],"Glissez pour regarder autour · molette ou flèches pour avancer");
   $("#v3load").style.display="grid";$("#v3load").textContent="Chargement de la maison…";$("#v3").classList.add("realm");
   let M;try{await load3();M=await fetch(asset(REAL[u.id])).then(r=>r.json())}catch(e){$("#v3load").textContent="La 3D n'a pas pu se charger. Vérifiez la connexion internet.";return}
   v3init();v3clear();const T=THREE,s=V.scene;
@@ -115,6 +218,7 @@ async function openReal(u){
   V.real.groups.roof.visible=true;
   V.cam.fov=45;V.cam.updateProjectionMatrix();V.cam.position.set(-17,9,15);V.ctl.target.set(-1,2.5,0);V.ctl.minDistance=1.5;V.ctl.maxDistance=45;V.ctl.enabled=true;V.ctl.autoRotate=false;V.ctl.update();
   V.home=[V.cam.position.clone(),V.ctl.target.clone()];
+  V.realM=M;try{buildTour();setTour(true)}catch(e){console.warn("tour",e)}
   $("#v3load").style.display="none";loop();
 }
 function realLevel(k){
@@ -177,6 +281,6 @@ function siteHover(e){const b=sitePick(e);if(b===V.hot)return;V.hot=b;$("#v3c").
 function siteClick(e){const b=sitePick(e);if(!b)return;close3D();H.onBloc(b)}
 function siteLabels(){const c=$("#v3c"),w=c.clientWidth,h=c.clientHeight;V.site.forEach(o=>{const p=o.pos.clone().project(V.cam),el=document.querySelector(`.lab[data-lb="${o.b}"]`);if(!el)return;el.style.left=((p.x+1)/2*w)+"px";el.style.top=((1-p.y)/2*h)+"px";el.style.display=p.z<1?"block":"none"})}
 function close3D(){$("#v3").classList.remove("on");cancelAnimationFrame(V.raf);H.onClose()}
-export function handleModeClick(m){const k=m.dataset.m;if(k==="walk")setWalk(true);else if(k==="orbit")setWalk(false);else if(k.startsWith("rl:"))realLevel(k.slice(3));else if(k.startsWith("sv:"))siteView(k.slice(3));else if(k==="dn")siteNight(!V.night);else if(k.startsWith("lv:")){buildUnit(V.cur.u,k.slice(3))}}
+export function handleModeClick(m){const k=m.dataset.m;if(k==="tour"){setTour(true)}else if(k==="walk"){setWalk(true)}else if(k==="orbit"){if(V.touring)setTour(false);setWalk(false)}else if(k.startsWith("rl:"))realLevel(k.slice(3));else if(k.startsWith("sv:"))siteView(k.slice(3));else if(k==="dn")siteNight(!V.night);else if(k.startsWith("lv:")){buildUnit(V.cur.u,k.slice(3))}}
 export const isOpen=()=>!!$("#v3")?.classList.contains("on");
 export { open3D, openReal, openSite, close3D, REAL, load3 };

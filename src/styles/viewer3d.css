@@ -20,3 +20,20 @@
 .v3 .lab small{display:block;font-weight:500;color:#1d7550;font-size:11px}
 .v3 .lab.hot{background:#22539f;color:#fff}.v3 .lab.hot small{color:#d7e3fb}
 
+/* guided tour controls */
+.v3 .tour{display:none;position:absolute;left:50%;bottom:58px;transform:translateX(-50%);width:min(860px,calc(100vw - 24px));flex-direction:column;gap:10px;align-items:stretch}
+.v3.touring .tour{display:flex}
+.v3.touring .tg[data-m^="rl:"]{display:none}
+.v3 .tr-rooms{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;justify-content:center;flex-wrap:wrap}
+.v3 .tr-rooms button{flex:none;height:32px;padding:0 12px;border-radius:99px;border:1px solid rgba(255,255,255,.45);background:rgba(12,18,28,.55);color:#fff;font-size:12.5px;font-weight:600;backdrop-filter:blur(8px)}
+.v3 .tr-rooms button[aria-pressed=true]{background:#fff;color:#0c1826;border-color:#fff}
+.v3 .tr-ctl{display:flex;align-items:center;gap:10px;background:rgba(12,18,28,.72);backdrop-filter:blur(12px);border-radius:99px;padding:8px 18px 8px 8px;color:#fff}
+.v3 .tr-b{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:22px;line-height:1;display:grid;place-items:center;flex:none}
+.v3 .tr-b:hover{background:rgba(255,255,255,.24)}
+.v3 .tr-p{background:#fff;color:#0c1826}.v3 .tr-p:hover{background:#aec4f5}
+.v3 .tr-p svg{width:18px;height:18px;fill:currentColor}
+.v3 .tr-name{min-width:150px;line-height:1.15}.v3 .tr-name small{display:block;font-size:11px;opacity:.65;letter-spacing:.1em;text-transform:uppercase}.v3 .tr-name b{font-size:15.5px}
+.v3 .tr-bar{flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,.22);position:relative;cursor:pointer;padding:8px 0;background-clip:content-box}
+.v3 .tr-bar i{position:absolute;left:0;right:0;top:8px;height:4px;border-radius:4px;background:#fff;transform-origin:0 0;transform:scaleX(0)}
+.v3 .tr-bar em{position:absolute;top:6px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#aec4f5;box-shadow:0 0 0 2px rgba(12,18,28,.7)}
+@media(max-width:700px){.v3 .tr-name{min-width:0;flex:1}.v3 .tr-bar{display:none}.v3 .tr-rooms{justify-content:flex-start;flex-wrap:nowrap}.v3 .tour{bottom:50px}}
