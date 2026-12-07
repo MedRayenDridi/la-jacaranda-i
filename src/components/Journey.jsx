@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createJourneyScene, webglAvailable } from "../three/journeyScene.js";
+import { createFilmScene, loadFilmManifest } from "../three/filmScene.js";
 import { isOpen } from "../three/viewer.js";
 import { asset } from "../lib/format.js";
 import JourneyImages from "./JourneyImages.jsx";
@@ -22,15 +23,22 @@ const RAIL = ["Rue", "RDC", "1er", "2e", "Ciel"];
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (t) => t * t * (3 - 2 * t);
 
+/* Prefers the film rendered in Blender (public/film); without it, draws the maquette live in WebGL;
+   without WebGL either, falls back to the photo journey. */
 export default function Journey(props) {
-  const [ok] = useState(() => webglAvailable());
-  return ok ? <Journey3D {...props} /> : <JourneyImages {...props} />;
+  return <Journey3D {...props} />;
 }
+const makeScene = async (canvas, onMsg) => {
+  const film = await loadFilmManifest();
+  if (film) return createFilmScene(canvas, film, onMsg);
+  if (!webglAvailable()) throw new Error("no webgl");
+  return createJourneyScene(canvas, onMsg);
+};
 
 function Journey3D({ onUnits, onSite, available, from }) {
   const root = useRef(null), canvas = useRef(null), poster = useRef(null), intro = useRef(null), outro = useRef(null), caps = useRef([]), bar = useRef(null), hint = useRef(null), veil = useRef(null);
   const [chapter, setChapter] = useState(0);
-  const [state, setState] = useState({ ready: false, msg: "Chargement de la maquette 3D…", failed: false });
+  const [state, setState] = useState({ ready: false, msg: "Chargement…", failed: false });
 
   useEffect(() => {
     let scene = null, raf = 0, alive = true, target = 0, cur = 0, last = performance.now(), dirty = true, wasOpen = false, ch = 0;
@@ -68,7 +76,7 @@ function Journey3D({ onUnits, onSite, available, from }) {
     raf = requestAnimationFrame(loop);
     const onResize = () => { dirty = true; };
     window.addEventListener("resize", onResize);
-    createJourneyScene(canvas.current, (msg) => alive && setState((s) => ({ ...s, msg })))
+    makeScene(canvas.current, (msg) => alive && setState((s) => ({ ...s, msg })))
       .then((sc) => { if (!alive) { sc.dispose(); return; } scene = sc; dirty = true; setState({ ready: true, msg: "", failed: false }); })
       .catch(() => alive && setState({ ready: false, msg: "", failed: true }));
     return () => { alive = false; cancelAnimationFrame(raf); window.removeEventListener("resize", onResize); scene && scene.dispose(); };
