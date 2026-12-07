@@ -52,6 +52,7 @@ export default function App() {
   useEffect(() => { if (!gestion && (view === "manquantes" || view === "tarifs")) go("accueil"); }, [view, gestion]);
 
   const unit = openId && units.find((u) => u.id === openId);
+  useEffect(() => { setOpenId(null); }, [view]);
   useEffect(() => { document.body.style.overflow = unit || image ? "hidden" : ""; }, [unit, image]);
   useEffect(() => {
     const onKey = (e) => {

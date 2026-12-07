@@ -14,7 +14,11 @@ export default function Header({ view, gestion, setGestion, missingCount, sync }
   const fullscreen = () => {
     try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); } catch (e) { /* not supported */ }
   };
+  const tab = (v, label, d) => (
+    <a href={"#" + v} aria-current={view === v ? "page" : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>{label}</a>
+  );
   return (
+    <>
     <header className="top"><div className="wrap">
       <a className="brand" href="#accueil"><b>La Jacaranda <em>I</em></b><span>Chotrana 1, La Soukra</span></a>
       <nav className="nav" aria-label="Sections">
@@ -36,5 +40,12 @@ export default function Header({ view, gestion, setGestion, missingCount, sync }
         </button>
       </div>
     </div></header>
+    <nav className="tabbar" aria-label="Navigation">
+      {tab("accueil", "Résidence", "M4 11l8-6 8 6v9h-5v-6H9v6H4z")}
+      {tab("logements", "Logements", "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z")}
+      {tab("blocs", "Blocs", "M4 20V8l5-3 5 3v12M14 20v-8l6-2v10M3 20h18")}
+      {gestion && tab("tarifs", "Tarifs", "M5 4h14v16H5zM8 8h8M8 12h8M8 16h5")}
+    </nav>
+    </>
   );
 }

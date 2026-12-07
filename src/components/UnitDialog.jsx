@@ -29,13 +29,18 @@ export default function UnitDialog({ unit: u, ext, status, record, gestion, stor
     catch (err) { setMsg(store.canWrite ? "Échec de l'enregistrement, réessayez." : "Vous n'avez pas le droit de modifier ce tableau."); }
     finally { setBusy(false); }
   }
-  async function copy() {
+  const sheet = () => {
     const l = ["Résidence La Jacaranda I – Chotrana 1", `${typeName(u.type)} ${u.id} (Bloc ${u.bloc}, ${LV[u.floor]}${isDu(u) ? " + 1er étage" : ""})`, `Surface totale : ${m2(u.surf)} m²`];
     if (u.garden) l.push(`Jardin privé : ${m2(u.garden)} m²`);
     l.push(`Prix : ${dt(price(u))}`);
     if (park) l.push(`+ ${park} parking sous-sol : ${dt(park * PARK)} → total ${dt(total)}`);
-    try { await navigator.clipboard.writeText(l.join("\n")); setMsg("Message copié, collez-le dans WhatsApp."); } catch (e) { setMsg(l.join(" · ")); }
+    return l.join("\n");
+  };
+  async function copy() {
+    try { await navigator.clipboard.writeText(sheet()); setMsg("Fiche copiée, collez-la dans WhatsApp."); } catch (e) { setMsg(sheet().replace(/\n/g, " · ")); }
   }
+  const wa = () => window.open("https://wa.me/?text=" + encodeURIComponent(sheet()), "_blank", "noopener");
+  const WaIcon = () => <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.4-.3z"/></svg>;
 
   return (
     <div className="ov on" role="dialog" aria-modal="true" aria-labelledby="d-title" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -74,7 +79,7 @@ export default function UnitDialog({ unit: u, ext, status, record, gestion, stor
               <div className="pl"><span>Parking sous-sol, 25 000 DT<span className="step"><button onClick={() => { setPark(Math.max(0, park - 1)); setDirty(true); }} aria-label="Moins de parking">−</button><b>{park}</b><button onClick={() => { setPark(Math.min(4, park + 1)); setDirty(true); }} aria-label="Plus de parking">+</button></span></span><span>{dt(park * PARK)}</span></div>
               <div className="pl tot"><span>Total</span><span>{dt(total)}</span></div>
             </div>
-            {!gestion && <div className="acts"><button className="btn" type="button" onClick={copy}>Copier la fiche pour WhatsApp</button></div>}
+            {!gestion && <div className="acts"><button className="btn pri wa" type="button" onClick={wa}><WaIcon />Envoyer sur WhatsApp</button><button className="btn" type="button" onClick={copy}>Copier la fiche</button></div>}
             {gestion && (
               <form onSubmit={save}>
                 <div className="seg" role="radiogroup" aria-label="Statut">
@@ -89,6 +94,7 @@ export default function UnitDialog({ unit: u, ext, status, record, gestion, stor
             <div className="msg">{msg}</div>
           </div>
         </div>
+        <div className="dbar"><div><small>Total{park ? ` · ${park} parking` : ""}</small><b>{dt(total)}</b></div><button className="btn pri wa" type="button" onClick={wa}><WaIcon />Envoyer</button></div>
       </div>
     </div>
   );
