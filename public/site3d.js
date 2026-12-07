@@ -11,7 +11,12 @@
   function mats() {
     if (M.ok) return;
     const S = o => new T.MeshStandardMaterial(o);
-    M.white = S({ color: 0xf2efe8, roughness: .8 });
+    // render (enduit) : faint trowel marks and a slight warm/cool mottling, so large white walls don't read as flat CG
+    const plasterC = cv(256, 256, (g, w, h) => { g.fillStyle = "#f4f1ea"; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { const x = Math.random() * w, y = Math.random() * h, r = 8 + Math.random() * 30; const gr = g.createRadialGradient(x, y, 0, x, y, r); const c = Math.random() < .5 ? "236,231,221" : "250,248,243"; gr.addColorStop(0, `rgba(${c},.35)`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); } noise(g, w, h, 6000, ["#e9e4da", "#fbfaf6"], .35, 2); });
+    const plasterH = cv(128, 128, (g, w, h) => { g.fillStyle = "#808080"; g.fillRect(0, 0, w, h); noise(g, w, h, 5000, ["#6f6f6f", "#929292"], .7, 2); });
+    const nrm = (hc, k) => { const s2 = hc.width, d = hc.getContext("2d").getImageData(0, 0, s2, s2).data, o = document.createElement("canvas"); o.width = o.height = s2; const og = o.getContext("2d"), id = og.createImageData(s2, s2), H = (x, y) => d[(((y + s2) % s2) * s2 + ((x + s2) % s2)) * 4] / 255; for (let y = 0; y < s2; y++) for (let x = 0; x < s2; x++) { const dx = (H(x - 1, y) - H(x + 1, y)) * k, dy = (H(x, y - 1) - H(x, y + 1)) * k, l = Math.hypot(dx, dy, 1), i = (y * s2 + x) * 4; id.data[i] = (dx / l * .5 + .5) * 255; id.data[i + 1] = (dy / l * .5 + .5) * 255; id.data[i + 2] = (1 / l * .5 + .5) * 255; id.data[i + 3] = 255; } og.putImageData(id, 0, 0); const t = new T.CanvasTexture(o); t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
+    const pN = nrm(plasterH, 1.2); pN.repeat.set(4, 4);
+    M.white = S({ color: 0xffffff, roughness: .86, map: tx(plasterC), normalMap: pN, normalScale: new T.Vector2(.18, .18) });
     M.trim = S({ color: 0xfbfaf6, roughness: .7 });
     M.groove = S({ color: 0xc9c2b5, roughness: .9 });
     M.bronze = S({ color: 0x3d2c1d, roughness: .4, metalness: .6 });
@@ -404,7 +409,7 @@
     const mk = c => { const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t; };
     const day = mk(daySky());
     const s = new T.Mesh(new T.SphereGeometry(600, 64, 32), new T.MeshBasicMaterial({ map: day, side: T.BackSide, fog: false })); s.position.y = -60; scene.add(s);
-    let night = null; return { mesh: s, set(n) { if (n && !night) night = mk(nightSky()); s.material.map = n ? night : day; s.material.needsUpdate = true; } };
+    let night = null; return { mesh: s, day, set(n) { if (n && !night) night = mk(nightSky()); s.material.map = n ? night : day; s.material.needsUpdate = true; } };
   }
   /* night: lit windows, glowing bollards with light pools, underwater pool light */
   function nightKit(scene) {
@@ -474,7 +479,7 @@
     res.forEach(({ r, z, rot }) => r.spans.forEach(sp => { const x0 = -r.L / 2 + sp.start, x1 = -r.L / 2 + sp.end, cx = (x0 + x1) / 2, wx = rot ? -cx : cx, wz = z > 0 ? z - DEPTH / 2 : z + DEPTH / 2;
       const mat = new T.MeshBasicMaterial({ color: 0x7a55c0, transparent: true, opacity: 0, depthWrite: false }); const hb = new T.Mesh(new T.BoxGeometry(x1 - x0 + .4, H3 + 1.6, DEPTH + 1.4), mat); hb.position.set(wx, (H3 + 1.6) / 2, wz); hb.userData.bloc = sp.b; scene.add(hb);
       hits.push({ b: sp.b, meshes: [hb], pos: new T.Vector3(wx, H3 + 3.2, wz) }); }));
-    return { hits, L, cars, fallbackCars, setNight(n) { SKY.set(n); NK.set(n); }, views: { street: [[-L * .32, 1.7, SZ - 2.6], [-L * .05, 4.5, FZ + 1]], corner: [[-L / 2 - 16, 2.2, SZ + 4], [-L / 2 + 8, 5, FZ - 3]], air: [[-L * .5, 58, 80], [0, 2, 0]], park: [[L * .22, 14, FZ + 4], [L * .34, 0, FZ + 29]], facade: [[-L * .18, 6, FZ + 30], [-L * .18, 5.5, FZ - 2]] } };
+    return { hits, L, cars, fallbackCars, skyTexture: SKY.day, setNight(n) { SKY.set(n); NK.set(n); }, views: { street: [[-L * .32, 1.7, SZ - 2.6], [-L * .05, 4.5, FZ + 1]], corner: [[-L / 2 - 16, 2.2, SZ + 4], [-L / 2 + 8, 5, FZ - 3]], air: [[-L * .5, 58, 80], [0, 2, 0]], park: [[L * .22, 14, FZ + 4], [L * .34, 0, FZ + 29]], facade: [[-L * .18, 6, FZ + 30], [-L * .18, 5.5, FZ - 2]] } };
   }
   window.SITE3D = { build };
 })();

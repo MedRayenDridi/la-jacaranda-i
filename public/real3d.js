@@ -174,7 +174,9 @@
     const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
     const mesh = new T.Mesh(g, m); mesh.receiveShadow = true; return mesh;
   }
-  function wallBox(g, r, y0, y1, m) { const [x, z, w, h] = r; if (y1 - y0 < .01) return; const o = new T.Mesh(new T.BoxGeometry(w * C, y1 - y0, h * C), [m, m, MAT.cap, m, m, m]); o.position.set(wx(x + w / 2), (y0 + y1) / 2, wz(z + h / 2)); o.castShadow = o.receiveShadow = true; g.add(o); return o; }
+  // textured boxes (hedges, decks) get one texture tile per metre instead of one stretched tile per face
+  function metricUV(geo, W, H, D) { const uv = geo.attributes.uv, dims = [[D, H], [D, H], [W, D], [W, D], [W, H], [W, H]]; for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) { const i = f * 4 + k; uv.setXY(i, uv.getX(i) * dims[f][0], uv.getY(i) * dims[f][1]); } uv.needsUpdate = true; return geo; }
+  function wallBox(g, r, y0, y1, m) { const [x, z, w, h] = r; if (y1 - y0 < .01) return; const geo = new T.BoxGeometry(w * C, y1 - y0, h * C); if (m === MAT.hedge || m === MAT.deck) metricUV(geo, w * C, y1 - y0, h * C); const o = new T.Mesh(geo, m === MAT.hedge ? [m, m, m, m, m, m] : [m, m, MAT.cap, m, m, m]); o.position.set(wx(x + w / 2), (y0 + y1) / 2, wz(z + h / 2)); o.castShadow = o.receiveShadow = true; g.add(o); return o; }
   function curtain(g, len, hgt) { const segs = Math.max(8, Math.round(len * 14)), geo = new T.PlaneGeometry(len, hgt, segs, 1), p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 22) * .035); geo.computeVertexNormals(); const m = new T.Mesh(geo, MAT.sheer); m.castShadow = false; g.add(m); return m; }
 
   function opening(g, o, lv, inside) {
@@ -228,7 +230,7 @@
     const gr = M.ground, G = groups.ground;
     const [lx, lz, lw, lh] = gr.lot, [qx, qz, qw, qh] = gr.pool, m6 = 6;
     G.add(planeRects([[lx, lz, lw, qz - m6 - lz], [lx, qz + qh + m6, lw, lz + lh - (qz + qh + m6)], [lx, qz - m6, qx - m6 - lx, qh + 2 * m6], [qx + qw + m6, qz - m6, lx + lw - (qx + qw + m6), qh + 2 * m6]], -.06, MAT.grass, 2.5));
-    const big = new T.Mesh(new T.PlaneGeometry(300, 300), new T.MeshStandardMaterial({ color: 0xb9b6a8, roughness: 1 })); big.rotation.x = -Math.PI / 2; big.position.y = -.1; big.receiveShadow = true; G.add(big);
+    const big = new T.Mesh(new T.PlaneGeometry(300, 300), new T.MeshStandardMaterial({ color: 0x8f9a6c, roughness: 1 })); big.rotation.x = -Math.PI / 2; big.position.y = -.1; big.receiveShadow = true; G.add(big);
     G.add(planeRects(gr.pave, -.03, MAT.pave, 1.6));
     G.add(planeRects(gr.deck, .0, MAT.deck, 2)); gr.deck.forEach(r => wallBox(G, r, -.06, -.005, MAT.deck));
     gr.hedge.forEach(r => wallBox(G, r, -.06, 1.5, MAT.hedge));

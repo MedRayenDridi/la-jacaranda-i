@@ -147,7 +147,7 @@ async function openSite(){
   await new Promise(r=>setTimeout(r,30));
   const info=window.SITE3D.build(T,s,{});
   s.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(m=>{if(m&&"envMapIntensity"in m&&m.envMapIntensity>=1&&m.metalness<.5)m.envMapIntensity=.3})});
-  V.site=info.hits;V.siteViews=info.views;loadCars(info,s);V.sunL=sun;V.hemiL=hemi;V.siteInfo=info;V.night=false;info.setNight&&info.setNight(false);
+  if(info.skyTexture&&!V.skyEnv){try{const pm=new T.PMREMGenerator(V.r),eq=info.skyTexture.clone();eq.mapping=T.EquirectangularReflectionMapping;eq.needsUpdate=true;V.skyEnv=pm.fromEquirectangular(eq).texture}catch(e){}}if(V.skyEnv)s.environment=V.skyEnv;V.site=info.hits;V.siteViews=info.views;loadCars(info,s);V.sunL=sun;V.hemiL=hemi;V.siteInfo=info;V.night=false;info.setNight&&info.setNight(false);
   $("#v3labs").innerHTML=V.site.map(o=>{const us=H.units().filter(u=>u.bloc===o.b),ok=us.filter(u=>H.status(u)==="dispo").length;return `<div class="lab" data-lb="${o.b}">Bloc ${o.b}<small>${ok} disponible${ok>1?"s":""}</small></div>`}).join("");
   V.cam.fov=50;V.cam.near=.1;V.cam.far=1500;V.cam.updateProjectionMatrix();V.ctl.minDistance=2;V.ctl.maxDistance=320;V.ctl.maxPolarAngle=Math.PI/2.03;V.ctl.enabled=true;
   siteView("corner");
@@ -165,7 +165,7 @@ async function loadCars(info,s){
 function siteNight(n){
   const T=THREE,s=V.scene,i=V.siteInfo;if(!i||!i.setNight)return;V.night=n;i.setNight(n);
   s.fog.color.setHex(n?0x0d1424:0xe6ecee);s.fog.near=n?60:95;s.fog.far=n?240:300;
-  s.environment=n?null:(V.env||null);
+  s.environment=n?null:(V.skyEnv||V.env||null);
   V.sunL.color.setHex(n?0x9fb4e6:0xfff0d6);V.sunL.intensity=n?(V.env?.38:.3):(V.env?2.6:2.1);V.sunL.position.set(n?50:-60,n?70:85,n?-40:55);
   V.hemiL.color.setHex(n?0x3a4c78:0xcfe0f5);V.hemiL.groundColor.setHex(n?0x1c1a20:0x9c8f75);V.hemiL.intensity=n?.55:(V.env?.18:.55);
   V.r.toneMappingExposure=n?1.05:.82;
