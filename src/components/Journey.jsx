@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import JourneyFilm from "./JourneyFilm.jsx";
 import { createJourneyScene, webglAvailable } from "../three/journeyScene.js";
-import { createFilmScene, loadFilmManifest } from "../three/filmScene.js";
+import { loadFilmManifest } from "../three/filmScene.js";
 import { isOpen } from "../three/viewer.js";
 import { asset } from "../lib/format.js";
 import JourneyImages from "./JourneyImages.jsx";
@@ -26,11 +27,14 @@ const ease = (t) => t * t * (3 - 2 * t);
 /* Prefers the film rendered in Blender (public/film); without it, draws the maquette live in WebGL;
    without WebGL either, falls back to the photo journey. */
 export default function Journey(props) {
+  const [mode, setMode] = useState(null); // null while checking, then { film } or "live"
+  useEffect(() => { loadFilmManifest().then((m) => setMode(m ? { film: m } : "live")); }, []);
+  const fail = useCallback(() => setMode("live"), []);
+  if (!mode) return <section className="fm" style={{ height: "100vh", background: "#0b1420" }} />;
+  if (mode.film) return <JourneyFilm {...props} manifest={mode.film} onFail={fail} />;
   return <Journey3D {...props} />;
 }
 const makeScene = async (canvas, onMsg) => {
-  const film = await loadFilmManifest();
-  if (film) return createFilmScene(canvas, film, onMsg);
   if (!webglAvailable()) throw new Error("no webgl");
   return createJourneyScene(canvas, onMsg);
 };

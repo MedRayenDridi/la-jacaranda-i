@@ -106,8 +106,28 @@ export function createFilmScene(canvas, manifest, onMsg = () => {}) {
     ctx.globalAlpha = 1;
   }
 
+  // edited cut: draw segment `si` at fractional frame `fi`, with the same midpoint dissolve between neighbours
+  const bySeg = manifest.segments.map((_, si) => frames.filter((f) => f.seg === si));
+  function drawAt(si, fi) {
+    if (!alive) return;
+    const list_ = bySeg[si]; if (!list_ || !list_.length) return;
+    const [W, H] = fit();
+    const i0 = Math.max(0, Math.min(list_.length - 1, Math.floor(fi))), i1 = Math.min(list_.length - 1, i0 + 1);
+    let a = i0; while (a > 0 && !list_[a].sheet.ok) a--;
+    let b = i1; while (b < list_.length - 1 && !list_[b].sheet.ok) b++;
+    const A = list_[a].sheet.ok ? list_[a] : null, B = list_[b].sheet.ok ? list_[b] : null;
+    if (!A && !B) return;
+    ctx.imageSmoothingQuality = "high";
+    if (!A || !B || A === B) { blit(A || B, 1, W, H); ctx.globalAlpha = 1; return; }
+    const raw = Math.min(1, Math.max(0, (fi - a) / Math.max(b - a, 1e-6)));
+    const k = Math.min(1, Math.max(0, (raw - 0.3) / 0.4)), t = k * k * (3 - 2 * k);
+    blit(A, 1, W, H); if (t > 0.002) blit(B, t, W, H);
+    ctx.globalAlpha = 1;
+  }
+
   return ready.then(() => ({
     kind: "film",
+    drawAt,
     render: draw,
     reapply: () => draw(lastP),
     progress: () => loaded / frames.length,

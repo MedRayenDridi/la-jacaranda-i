@@ -4,9 +4,9 @@ export default function Header({ view, gestion, setGestion, missingCount, sync }
   // transparent over the arrival sequence, solid everywhere else
   const [solid, setSolid] = useState(view !== "accueil");
   useEffect(() => {
-    const on = () => { const j = document.querySelector(".jr"); setSolid(view !== "accueil" || !j || window.scrollY > j.offsetHeight - window.innerHeight - 10); };
-    on(); window.addEventListener("scroll", on, { passive: true }); window.addEventListener("resize", on);
-    return () => { window.removeEventListener("scroll", on); window.removeEventListener("resize", on); };
+    const on = () => { const j = document.querySelector(".fm, .jr, .jr3"); setSolid(view !== "accueil" || !j || window.scrollY > j.offsetTop + j.offsetHeight - window.innerHeight - 10); };
+    on(); const t1 = setTimeout(on, 400), t2 = setTimeout(on, 1500); window.addEventListener("scroll", on, { passive: true }); window.addEventListener("resize", on);
+    return () => { clearTimeout(t1); clearTimeout(t2); window.removeEventListener("scroll", on); window.removeEventListener("resize", on); };
   }, [view]);
   const link = (v, label, extra) => (
     <a href={"#" + v} aria-current={view === v ? "page" : undefined} className={extra}>{label}</a>
@@ -19,7 +19,7 @@ export default function Header({ view, gestion, setGestion, missingCount, sync }
   );
   return (
     <>
-    <header className="top"><div className="wrap">
+    <header className={"top" + (solid ? "" : " over")}><div className="wrap">
       <a className="brand" href="#accueil"><b>La Jacaranda <em>I</em></b><span>Chotrana 1, La Soukra</span></a>
       <nav className="nav" aria-label="Sections">
         {link("accueil", "La résidence")}
