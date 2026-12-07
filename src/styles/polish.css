@@ -221,3 +221,8 @@
 .trow .im{border-radius:10px}
 .h2 em{color:var(--clay)}
 .sec.white{background:#fff}
+/* performance: no live filters on the film (grade is baked into the frames), sharp poster */
+.fm-canvas{filter:none;transition:opacity .5s ease}
+.fm-poster{filter:none;transform:none;transition:opacity .5s ease}
+.fm .btn.ghost{backdrop-filter:none;background:rgba(10,16,26,.35)}
+.fm-canvas,.fm-grade,.fm-haze,.fm-dark{will-change:auto;contain:strict}

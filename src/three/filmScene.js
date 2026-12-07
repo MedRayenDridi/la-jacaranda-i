@@ -11,7 +11,7 @@ export async function loadFilmManifest() {
     const r = await fetch(asset("film/manifest.json"), { cache: "no-cache" });
     if (!r.ok) return null;
     const m = await r.json();
-    return m && Array.isArray(m.segments) && m.segments.length ? m : null;
+    return m && m.cut && Array.isArray(m.shots) && m.count ? m : null;
   } catch {
     return null;
   }

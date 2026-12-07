@@ -1,21 +1,21 @@
 import { useEffect, useRef, useState } from "react";
-import { createFilmScene } from "../three/filmScene.js";
+import { createSeqPlayer } from "../three/seqPlayer.js";
 import { isOpen } from "../three/viewer.js";
 import { asset } from "../lib/format.js";
 
 /* The arrival, edited like a short film from the Blender frames: only the strongest shots, joined by quick dips
    to dark. Scroll drives the playhead; it follows with a little inertia so it glides rather than jumps.
    seg: 0 site, 1 A0-1 (garden + interior), 2 evening — frame ranges are indices in that segment. */
-const SHOTS = [
-  { seg: 0, from: 36, to: 47, w: 0.13, haze: 0.8 }, // low over the residence, down to the street
-  { seg: 0, from: 46, to: 100, w: 0.3, haze: 0.2 }, // the planted street, the façades, the arched entrance, the terraces
-  { seg: 1, from: 15, to: 33, w: 0.16, haze: 0 }, // A0-1: the pool garden
-  { seg: 1, from: 46, to: 95, w: 0.23, haze: 0 }, // A0-1: living room, kitchen
-  { seg: 2, from: 18, to: 47, w: 0.15, haze: 0.6 }, // the evening
+const LOOK = [ // scroll weight and aerial haze of each shot of the cut (frame ranges come from film/manifest.json)
+  { w: 0.13, haze: 0.8 }, // low over the residence, down to the street
+  { w: 0.3, haze: 0.2 }, // the planted street, the façades, the arched entrance, the terraces
+  { w: 0.16, haze: 0 }, // A0-1: the pool garden
+  { w: 0.23, haze: 0 }, // A0-1: living room, kitchen
+  { w: 0.15, haze: 0.6 }, // the evening
 ];
 const STARTS = [];
 let TOTAL = 0;
-for (const s of SHOTS) { STARTS.push(TOTAL); TOTAL += s.w; }
+for (const s of LOOK) { STARTS.push(TOTAL); TOTAL += s.w; }
 const CUT = 0.012; // half-length of the dip to dark at each cut, in scroll progress
 
 // captions, placed by shot and position inside it
@@ -39,18 +39,18 @@ export default function JourneyFilm({ manifest, onFail, onUnits, onSite, availab
     const progress = () => { const el = root.current; if (!el) return 0; const r = el.getBoundingClientRect(), t = el.offsetHeight - window.innerHeight; return clamp(-r.top / Math.max(t, 1)); };
     const locate = (p) => {
       const x = p * TOTAL;
-      let i = SHOTS.length - 1; for (let k = 0; k < SHOTS.length; k++) if (x < STARTS[k] + SHOTS[k].w) { i = k; break; }
-      return [i, clamp((x - STARTS[i]) / SHOTS[i].w)];
+      let i = LOOK.length - 1; for (let k = 0; k < LOOK.length; k++) if (x < STARTS[k] + LOOK[k].w) { i = k; break; }
+      return [i, clamp((x - STARTS[i]) / LOOK[i].w)];
     };
     const paint = (p) => {
-      const [i, t] = locate(p), s = SHOTS[i];
-      if (scene) scene.drawAt(s.seg, s.from + (s.to - s.from) * t);
+      const [i, t] = locate(p), s = LOOK[i], [fa, fb] = manifest.shots[i];
+      if (scene) scene.draw(fa + (fb - fa) * t * 0.999);
       // dip to dark around each cut
       let d = 0;
-      for (let k = 1; k < SHOTS.length; k++) d = Math.max(d, 1 - clamp(Math.abs(p - STARTS[k] / TOTAL) / CUT));
+      for (let k = 1; k < LOOK.length; k++) d = Math.max(d, 1 - clamp(Math.abs(p - STARTS[k] / TOTAL) / CUT));
       if (dark.current) dark.current.style.opacity = ease(d) * 0.92;
       // aerial haze, blended between shots
-      const nh = SHOTS[Math.min(i + 1, SHOTS.length - 1)].haze, hz = s.haze + (nh - s.haze) * ease(clamp((t - 0.85) / 0.15));
+      const nh = LOOK[Math.min(i + 1, LOOK.length - 1)].haze, hz = s.haze + (nh - s.haze) * ease(clamp((t - 0.85) / 0.15));
       if (haze.current) haze.current.style.opacity = hz;
       // overlays
       const io = 1 - ease(clamp(p / 0.07));
@@ -75,29 +75,26 @@ export default function JourneyFilm({ manifest, onFail, onUnits, onSite, availab
       if (isOpen()) { wasOpen = true; return; }
       if (wasOpen) { wasOpen = false; dirty = true; }
       target = progress();
-      const prev = cur; cur += (target - cur) * (1 - Math.exp(-dt * 5));
+      const prev = cur; cur += (target - cur) * (1 - Math.exp(-dt * 7));
       if (Math.abs(target - cur) < 0.00004) cur = target;
       const vis = root.current && root.current.getBoundingClientRect().bottom > 0;
       if ((cur !== prev || dirty) && vis) { paint(cur); dirty = false; }
     };
     paint(0);
     raf = requestAnimationFrame(loop);
-    const onResize = () => { dirty = true; };
+    const onResize = () => { dirty = true; scene && scene.resize(); };
     window.addEventListener("resize", onResize);
-    createFilmScene(canvas.current, manifest)
-      .then((sc) => { if (!alive) { sc.dispose(); return; } scene = sc; dirty = true; setReady(true); })
-      .catch(() => alive && onFail());
+    try { scene = createSeqPlayer(canvas.current, manifest, () => { if (alive) { dirty = true; setReady(true); } }); } catch (e) { onFail(); }
     return () => { alive = false; cancelAnimationFrame(raf); window.removeEventListener("resize", onResize); scene && scene.dispose(); };
   }, [manifest, onFail]);
 
   return (
     <section className="fm" ref={root} style={{ height: "720vh" }} aria-label="La résidence, de la rue au duplex A0-1">
       <div className="fm-stage">
-        <img className={"fm-poster" + (ready ? " off" : "")} src={asset("img/ext/ext4.jpg")} alt="" />
+        <img className={"fm-poster" + (ready ? " off" : "")} src={asset("film/000.webp")} alt="" fetchpriority="high" />
         <canvas ref={canvas} className={"fm-canvas" + (ready ? " on" : "")} aria-hidden="true" />
         <div className="fm-haze" ref={haze} aria-hidden="true" />
         <div className="fm-grade" aria-hidden="true" />
-        <div className="fm-grain" aria-hidden="true" />
         <div className="fm-dark" ref={dark} aria-hidden="true" />
 
         <div className="fm-ui">
