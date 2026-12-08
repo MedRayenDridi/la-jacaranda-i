@@ -38,11 +38,11 @@ export default function Units({ units, ext, status, store, gestion, filters, set
           })}
         </div>
       </div>
-      <div className="grid">
-        {l.length ? l.map((u) => {
+      <div className="grid" key={[f.q, f.bloc, f.type, f.st, f.sort, f.jar].join("|")}>
+        {l.length ? l.map((u, idx) => {
           const s = status(u), x = store[u.id] || {};
           return (
-            <button key={u.id} className={"card s-" + s} onClick={() => onOpen(u.id)}>
+            <button key={u.id} className={"card s-" + s} style={{ "--i": Math.min(idx, 14) }} onClick={() => onOpen(u.id)}>
               <div className="ph">
                 {u.imgs.length ? <><img loading="lazy" src={asset("img/thumbs2/" + u.imgs[0].src)} alt={"Plan " + u.id} /><span className="tag3d">Visite 3D</span></>
                   : gestion ? <div className="miss">Plans manquants</div>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createSeqPlayer } from "../three/seqPlayer.js";
 import { isOpen } from "../three/viewer.js";
 import { asset } from "../lib/format.js";
+import Words from "./Words.jsx";
 
 /* The arrival, edited like a short film from the Blender frames: only the strongest shots, joined by quick dips
    to dark. Scroll drives the playhead; it follows with a little inertia so it glides rather than jumps.
@@ -31,11 +32,16 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (t) => t * t * (3 - 2 * t);
 
 export default function JourneyFilm({ manifest, onFail, onUnits, onSite, available, from }) {
-  const root = useRef(null), canvas = useRef(null), dark = useRef(null), haze = useRef(null), intro = useRef(null), outro = useRef(null), bar = useRef(null), hint = useRef(null), caps = useRef([]), count = useRef(null);
-  const [ready, setReady] = useState(false);
+  const root = useRef(null), cam = useRef(null), label = useRef(null), canvas = useRef(null), dark = useRef(null), haze = useRef(null), intro = useRef(null), outro = useRef(null), bar = useRef(null), hint = useRef(null), caps = useRef([]), count = useRef(null);
+  const [ready, setReady] = useState(false), [enter, setEnter] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setEnter(true), 120); return () => clearTimeout(t); }, []);
 
   useEffect(() => {
     let scene = null, raf = 0, alive = true, target = 0, cur = 0, last = performance.now(), dirty = true, wasOpen = false, shownN = "";
+    let mx = 0, my = 0, tx = 0, ty = 0, kb = "";
+    const capOn = CAPS.map(() => false); let outOn = false;
+    const onMouse = (e) => { tx = (e.clientX / window.innerWidth - 0.5) * 2; ty = (e.clientY / window.innerHeight - 0.5) * 2; };
+    window.addEventListener("pointermove", onMouse, { passive: true });
     const progress = () => { const el = root.current; if (!el) return 0; const r = el.getBoundingClientRect(), t = el.offsetHeight - window.innerHeight; return clamp(-r.top / Math.max(t, 1)); };
     const locate = (p) => {
       const x = p * TOTAL;
@@ -55,18 +61,25 @@ export default function JourneyFilm({ manifest, onFail, onUnits, onSite, availab
       // overlays
       const io = 1 - ease(clamp(p / 0.07));
       if (intro.current) { intro.current.style.opacity = io; intro.current.style.transform = `translateY(${-(1 - io) * 40}px)`; intro.current.style.visibility = io > 0.01 ? "visible" : "hidden"; }
-      const oo = ease(clamp((p - 0.9) / 0.06));
-      if (outro.current) { outro.current.style.opacity = oo; outro.current.style.transform = `translateY(${(1 - oo) * 30}px)`; outro.current.style.visibility = oo > 0.01 ? "visible" : "hidden"; }
+      const oOn = outOn ? p > 0.88 : p > 0.9;
+      if (oOn !== outOn && outro.current) { outOn = oOn; outro.current.classList.toggle("on", oOn); }
       if (hint.current) hint.current.style.opacity = 1 - clamp(p / 0.02);
-      let n = "";
+      let n = "", title = "";
       CAPS.forEach((c, k) => {
         const el = caps.current[k]; if (!el) return;
         const lt = i === c.shot ? t : i < c.shot ? -1 : 2;
-        const v = ease(clamp(Math.min((lt - c.at[0]) / 0.08, (c.at[1] - lt) / 0.08)));
-        el.style.opacity = v; el.style.transform = `translateY(${(1 - v) * 22}px)`; el.style.visibility = v > 0.01 ? "visible" : "hidden";
-        if (v > 0.5) n = c.n;
+        const on = lt >= c.at[0] && lt <= c.at[1];
+        if (on !== capOn[k]) { capOn[k] = on; el.classList.toggle("on", on); }
+        if (on) { n = c.n; title = c.title; }
       });
-      if (count.current && n !== shownN) { shownN = n; count.current.textContent = n ? `${n} / 06` : ""; }
+      if (count.current && n !== shownN) {
+        shownN = n; count.current.classList.remove("tick"); void count.current.offsetWidth; count.current.classList.add("tick");
+        count.current.textContent = n ? `${n} / 06` : ""; if (label.current) label.current.textContent = title;
+      }
+      // slow push-in over each shot (a little faster on the aerial and the evening)
+      const z = 1.015 + (i === 0 || i === 4 ? 0.07 : 0.045) * ease(t);
+      const k = `${z.toFixed(4)}`;
+      if (k !== kb && cam.current) { kb = k; cam.current.style.setProperty("--z", k); }
       if (bar.current) bar.current.style.transform = `scaleX(${p})`;
     };
     const loop = (now) => {
@@ -75,6 +88,8 @@ export default function JourneyFilm({ manifest, onFail, onUnits, onSite, availab
       if (isOpen()) { wasOpen = true; return; }
       if (wasOpen) { wasOpen = false; dirty = true; }
       target = progress();
+      mx += (tx - mx) * (1 - Math.exp(-dt * 3)); my += (ty - my) * (1 - Math.exp(-dt * 3));
+      if (cam.current && (Math.abs(tx - mx) > 0.001 || Math.abs(ty - my) > 0.001)) { cam.current.style.setProperty("--mx", (-mx * 10).toFixed(2) + "px"); cam.current.style.setProperty("--my", (-my * 7).toFixed(2) + "px"); }
       const prev = cur; cur += (target - cur) * (1 - Math.exp(-dt * 7));
       if (Math.abs(target - cur) < 0.00004) cur = target;
       const vis = root.current && root.current.getBoundingClientRect().bottom > 0;
@@ -85,45 +100,48 @@ export default function JourneyFilm({ manifest, onFail, onUnits, onSite, availab
     const onResize = () => { dirty = true; scene && scene.resize(); };
     window.addEventListener("resize", onResize);
     try { scene = createSeqPlayer(canvas.current, manifest, () => { if (alive) { dirty = true; setReady(true); } }); } catch (e) { onFail(); }
-    return () => { alive = false; cancelAnimationFrame(raf); window.removeEventListener("resize", onResize); scene && scene.dispose(); };
+    return () => { alive = false; cancelAnimationFrame(raf); window.removeEventListener("resize", onResize); window.removeEventListener("pointermove", onMouse); scene && scene.dispose(); };
   }, [manifest, onFail]);
 
   return (
     <section className="fm" ref={root} style={{ height: "720vh" }} aria-label="La résidence, de la rue au duplex A0-1">
       <div className="fm-stage">
-        <img className={"fm-poster" + (ready ? " off" : "")} src={asset("film/000.webp")} alt="" fetchpriority="high" />
-        <canvas ref={canvas} className={"fm-canvas" + (ready ? " on" : "")} aria-hidden="true" />
+        <div className="fm-cam" ref={cam}>
+          <img className={"fm-poster" + (ready ? " off" : "")} src={asset("film/000.webp")} alt="" fetchpriority="high" />
+          <canvas ref={canvas} className={"fm-canvas" + (ready ? " on" : "")} aria-hidden="true" />
+        </div>
         <div className="fm-haze" ref={haze} aria-hidden="true" />
         <div className="fm-grade" aria-hidden="true" />
         <div className="fm-dark" ref={dark} aria-hidden="true" />
 
         <div className="fm-ui">
-          <div className="fm-intro" ref={intro}>
+          <div className={"fm-intro" + (enter ? " on" : "")} ref={intro}>
             <p className="fm-kick">Chotrana 1 · La Soukra · Tunis</p>
-            <h1>La Jacaranda <span>I</span></h1>
+            <h1><Words start={1}>La Jacaranda <span className="acc">I</span></Words></h1>
             <p className="fm-lead">Huit blocs blancs sous les jacarandas. Des appartements du S+1 au S+3, des duplex avec jardin et piscine.</p>
-            <div className="fm-cta"><button className="btn pri" onClick={onUnits}>Voir les logements</button><button className="btn ghost" onClick={onSite}>Maquette 3D libre</button></div>
+            <div className="fm-cta"><button className="btn pri" onClick={onUnits}>Voir les logements <span className="arr" aria-hidden="true">→</span></button><button className="btn ghost" onClick={onSite}>Maquette 3D libre</button></div>
           </div>
 
           {CAPS.map((c, k) => (
             <div className="fm-cap" key={k} ref={(e) => (caps.current[k] = e)}>
-              <p className="fm-kick">{c.tag}</p>
-              <h2>{c.title}</h2>
+              <p className="fm-kick"><span className="n">{c.n}</span>{c.tag}</p>
+              <h2><Words>{c.title}</Words></h2>
               <p>{c.text}</p>
             </div>
           ))}
 
-          <div className="fm-intro fm-outro" ref={outro} style={{ opacity: 0, visibility: "hidden" }}>
+          <div className="fm-intro fm-outro" ref={outro}>
             <p className="fm-kick">Le soir</p>
-            <h2>Et le soir, les lumières s'allument.</h2>
+            <h2><Words>Et le soir, les lumières s'allument.</Words></h2>
             <p className="fm-lead">{available} logements encore disponibles{from ? `, à partir de ${from}` : ""}. Plans, prix et visite 3D de chacun.</p>
-            <div className="fm-cta"><button className="btn pri" onClick={onUnits}>Choisir mon logement</button><button className="btn ghost" onClick={onSite}>Explorer la maquette</button></div>
+            <div className="fm-cta"><button className="btn pri" onClick={onUnits}>Choisir mon logement <span className="arr" aria-hidden="true">→</span></button><button className="btn ghost" onClick={onSite}>Explorer la maquette</button></div>
           </div>
 
           <div className="fm-foot">
             <span className="fm-count" ref={count} />
-            <div className="fm-bar"><i ref={bar} /></div>
-            <span className="fm-hint" ref={hint}>Faites défiler</span>
+            <span className="fm-label" ref={label} />
+            <div className="fm-bar"><i ref={bar} />{CAPS.map((c, k) => <em key={k} style={{ left: ((STARTS[c.shot] + c.at[0] * LOOK[c.shot].w) / TOTAL) * 100 + "%" }} />)}</div>
+            <span className="fm-hint" ref={hint}><span className="mouse" aria-hidden="true"><i /></span>Faites défiler</span>
           </div>
         </div>
       </div>

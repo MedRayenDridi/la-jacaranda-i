@@ -26,11 +26,11 @@ export default function Availability({ units, status, onOpen }) {
         <div className="tot"><b>{units.length}</b><span>logements au total</span><i /></div>
       </div>
       <div className="board">
-        {blocs.map((b) => {
+        {blocs.map((b, bi) => {
           const us = units.filter((u) => u.bloc === b), ok = us.filter((u) => status(u) === "dispo").length;
           const at = (fl) => us.filter((u) => u.floor === fl).map((u) => <Chip key={u.id} u={u} status={status} onOpen={onOpen} />);
           return (
-            <article className="bloc" key={b}>
+            <article className="bloc" key={b} style={{ "--i": bi }}>
               <header><h3>Bloc {b}</h3><span className={ok ? "" : "full"}>{ok ? <><b>{ok}</b> / {us.length} disponibles</> : "Complet"}</span></header>
               <Row label="2e étage">{at("Etage 2")}</Row>
               <Row label="1er étage">{[...at("Etage 1"), ...us.filter(isDu).map((u) => <Chip key={u.id + "up"} u={u} up status={status} onOpen={onOpen} />)]}</Row>
