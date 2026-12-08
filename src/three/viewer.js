@@ -306,7 +306,7 @@ async function loadCars(info,s){
 }
 function siteNight(n){
   const T=THREE,s=V.scene,i=V.siteInfo;if(!i||!i.setNight)return;V.night=n;i.setNight(n);
-  s.fog.color.setHex(n?0x0d1424:0xe6ecee);s.fog.near=n?60:95;s.fog.far=n?240:300;
+  s.fog.color.setHex(n?0x0d1424:0xe6ecee);s.fog.near=n?190:95;s.fog.far=n?620:300;
   s.environment=n?null:(V.skyEnv||V.env||null);
   V.sunL.color.setHex(n?0x9fb4e6:0xfff0d6);V.sunL.intensity=n?(V.env?.38:.3):(V.env?2.6:2.1);V.sunL.position.set(n?50:-60,n?70:85,n?-40:55);
   V.hemiL.color.setHex(n?0x3a4c78:0xcfe0f5);V.hemiL.groundColor.setHex(n?0x1c1a20:0x9c8f75);V.hemiL.intensity=n?.55:(V.env?.18:.55);
