@@ -135,30 +135,25 @@ export function buildResidence(M, reveal) {
   for (let x = -14; x < 14; x += 14) { pergola(x, x + 5.5, -OZ + 0.8, -OZ + 4, lowY1); pergola(x, x + 5.5, OZ - 4, OZ - 0.8, lowY1); }
 
   // ——— grounds
-  box("lawn", WX0, WX1, BASE_Y + 0.01, BASE_Y + 0.03, WZ0, WZ1);
-  box("pave", -3, 3, BASE_Y + 0.03, BASE_Y + 0.07, -IZ, IZ);
+  box("lawn", WX0, WX1, BASE_Y + 0.04, BASE_Y + 0.1, WZ0, WZ1);
+  box("pave", -3, 3, BASE_Y + 0.1, BASE_Y + 0.22, -IZ, IZ);
   for (const [z0, z1] of [[-72, -49], [28, 60]]) {
     const zc = (z0 + z1) / 2, d = z1 - z0;
-    box("pave", -11, 11, BASE_Y + 0.03, BASE_Y + 0.06, z0 - 3, z1 + 3); box("lawn", -8, 8, BASE_Y + 0.06, BASE_Y + 0.1, z0, z1);
-    box("lawn", -16.7, -10.3, BASE_Y + 0.06, BASE_Y + 0.1, z0 + 2, z1 - 2); box("lawn", 10.3, 16.7, BASE_Y + 0.06, BASE_Y + 0.1, z0 + 2, z1 - 2);
-    box("pave", -1.5, 1.5, BASE_Y + 0.1, BASE_Y + 0.12, z0, z1);
+    box("pave", -11, 11, BASE_Y + 0.1, BASE_Y + 0.15, z0 - 3, z1 + 3); box("lawn", -8, 8, BASE_Y + 0.15, BASE_Y + 0.19, z0, z1);
+    box("lawn", -16.7, -10.3, BASE_Y + 0.15, BASE_Y + 0.19, z0 + 2, z1 - 2); box("lawn", 10.3, 16.7, BASE_Y + 0.15, BASE_Y + 0.19, z0 + 2, z1 - 2);
+    box("pave", -1.5, 1.5, BASE_Y + 0.22, BASE_Y + 0.25, z0, z1);
   }
-  box("lawn", -17, 17, BASE_Y + 0.06, BASE_Y + 0.1, -27.5, -6.5); box("pave", -3, 3, BASE_Y + 0.1, BASE_Y + 0.12, -27.5, -6.5);
+  box("lawn", -17, 17, BASE_Y + 0.1, BASE_Y + 0.16, -27.5, -6.5);
   // plot wall, pools with decks, hedges between the private gardens
   box("cornice", WX1 - 0.15, WX1 + 0.15, BASE_Y, BASE_Y + 1.9, WZ0, WZ1); box("cornice", WX0, WX1, BASE_Y, BASE_Y + 1.9, WZ1 - 0.15, WZ1 + 0.15);
   box("cornice", WX0, WX1, BASE_Y, BASE_Y + 1.9, WZ0 - 0.15, WZ0 + 0.15);
   cut([WX0 - 0.15, WX0 + 0.15, WZ0, WZ1]).forEach((c) => box("cornice", c[0], c[1], BASE_Y, BASE_Y + 1.9, c[2], c[3]));
-  const pool = (x, z, w, d) => { if (inHole(x, z, 4)) return; boxC("deck", w + 3, 0.06, d + 3, x, BASE_Y + 0.03, z); boxC("cornice", w + 0.8, 0.14, d + 0.8, x, BASE_Y + 0.05, z); boxC("poolTile", w, 0.12, d, x, BASE_Y + 0.02, z); boxC("water", w, 0.05, d, x, BASE_Y + 0.14, z); };
+  const pool = (x, z, w, d) => { if (inHole(x, z, 4)) return; boxC("deck", w + 3, 0.06, d + 3, x, BASE_Y + 0.1, z); boxC("cornice", w + 0.8, 0.14, d + 0.8, x, BASE_Y + 0.05, z); boxC("poolTile", w, 0.12, d, x, BASE_Y + 0.02, z); boxC("water", w, 0.05, d, x, BASE_Y + 0.14, z); };
   [-35, -14, 12, 33].forEach((x) => { pool(x, -113, 8.5, 5.5); pool(x, 111, 8.5, 5.5); });
   [-82, -60, 28, 50].forEach((z) => pool(53, z, 5.5, 9));
   [-60, -20, 20, 62].forEach((z) => pool(-52.5, z, 5, 8.5));
   for (let x = -46; x <= 46; x += 16) { boxC("hedge", 0.6, 1.3, 15, x, BASE_Y, -112); boxC("hedge", 0.6, 1.3, 15, x, BASE_Y, 111); }
   for (let z = -100; z <= 100; z += 18) { boxC("hedge", 11, 1.3, 0.6, 54, BASE_Y, z); if (!inHole(-52, z, 3) && Math.abs(z + 20) > 6 && Math.abs(z + 64) > 6 && Math.abs(z - 42) > 6) boxC("hedge", 11, 1.3, 0.6, -52, BASE_Y, z); }
-  // streets around: the road (RUE) to the north with its pavement and parking lines, side streets
-  box("asphalt", -260, 260, BASE_Y + 0.0, BASE_Y + 0.04, WZ0 - 14, WZ0 - 4); box("brick", -260, 260, BASE_Y, BASE_Y + 0.12, WZ0 - 4, WZ0 - 0.5); box("brick", -260, 260, BASE_Y, BASE_Y + 0.12, WZ0 - 17, WZ0 - 14);
-  for (let x = -240; x < 240; x += 5) box("line", x, x + 2.4, BASE_Y + 0.04, BASE_Y + 0.05, WZ0 - 9.1, WZ0 - 8.9);
-  box("asphalt", WX0 - 15, WX0 - 5, BASE_Y, BASE_Y + 0.04, -200, 200); box("brick", WX0 - 5, WX0 - 0.5, BASE_Y, BASE_Y + 0.12, -200, 200);
-  box("asphalt", WX1 + 5, WX1 + 15, BASE_Y, BASE_Y + 0.04, -200, 200); box("asphalt", -200, 200, BASE_Y, BASE_Y + 0.04, WZ1 + 5, WZ1 + 15);
   // street and patio lamps (their heads glow with the scene's garden lights)
   const lamps = [];
   for (let x = -150; x < 150; x += 18) lamps.push([x, WZ0 - 3]);
@@ -166,37 +161,72 @@ export function buildResidence(M, reveal) {
   for (let z = -IZ + 4; z < IZ; z += 12) lamps.push([-3.6, z]);
   lamps.forEach(([x, z]) => { const h = Math.abs(z - (WZ0 - 3)) < 1 ? 4.2 : 1.1; boxC("metal", 0.12, h, 0.12, x, BASE_Y, z); boxC("glow", 0.3, 0.22, 0.3, x, BASE_Y + h, z); });
 
-  // ——— neighbourhood: white houses with windows and a roof cornice on a loose grid, streets between every two rows
-  const nb = [], SP = 26;
-  for (let gx = -312; gx <= 312; gx += SP) for (let gz = -338; gz <= 338; gz += SP) {
-    if (gx > WX0 - 24 && gx < WX1 + 24 && gz > WZ0 - 28 && gz < WZ1 + 24) continue;
-    if (Math.hypot(gx, gz / 1.1) > 370 || r() < 0.3) continue;
-    nb.push([gx + (r() - 0.5) * 4, gz + (r() - 0.5) * 4, 9 + r() * 5, 9 + r() * 4, r() < 0.3 ? 9.8 : 6.6]);
+  // ——— the land around: one ground texture carries every street, pavement and garden (nothing coplanar to flicker),
+  // with plots of one- and two-storey white villas behind garden walls, as in La Soukra
+  const LAND = 860, SP = 26, ROAD = 52;
+  const roadsX = [], roadsZ = []; // centre lines of the neighbourhood streets
+  for (let k = -9; k <= 9; k++) { const c = k * ROAD + SP / 2; roadsX.push(c); roadsZ.push(c); }
+  const plots = [];
+  for (let gx = -SP * 15; gx <= SP * 15; gx += SP) for (let gz = -SP * 15; gz <= SP * 15; gz += SP) {
+    if (gx > WX0 - 30 && gx < WX1 + 30 && gz > WZ0 - 32 && gz < WZ1 + 28) continue;
+    if (Math.hypot(gx, gz / 1.1) > 390) continue;
+    plots.push([gx, gz]);
   }
-  for (let k = -12; k <= 12; k++) {
-    const c = k * SP * 2 + SP / 2;
-    for (const [a0, a1] of [[-330, WX0 - 18], [WX1 + 18, 330]]) box("asphalt", a0, a1, BASE_Y, BASE_Y + 0.03, c - 2.6, c + 2.6);
-    if (c < WZ0 - 20 || c > WZ1 + 20) box("asphalt", -330, 330, BASE_Y, BASE_Y + 0.03, c - 2.6, c + 2.6);
-    if (Math.abs(c) > 80) box("asphalt", c - 2.6, c + 2.6, BASE_Y, BASE_Y + 0.03, -360, 360);
-  }
-  // unit box with the facade drawn on its sides (two bays, two floors per face) and a plain roof
-  const houseGeo = (() => {
-    const g = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), uv = g.attributes.uv, n = g.attributes.normal;
-    for (let i = 0; i < uv.count; i++) { if (Math.abs(n.getY(i)) > 0.5) uv.setXY(i, 0.02, 0.5); else uv.setXY(i, uv.getX(i) * 2, uv.getY(i) * 1.85); }
-    return g;
-  })();
-  const nbLit = canvasTex(128, 72, (g, w, h) => { g.fillStyle = "#000"; g.fillRect(0, 0, w, h); for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { if ((i + j) % 2 && r() < 0.6) continue; g.fillStyle = "rgba(255,196,120,.85)"; g.fillRect(i * 64 + 64 * (82 / 256), j * 36 + 36 * (34 / 144), 64 * (92 / 256), 36 * (84 / 144)); } });
-  const houseMat = new THREE.MeshStandardMaterial({ map: facadeMap, emissiveMap: nbLit, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.9 });
-  reveal && reveal(houseMat);
-  const houses = new THREE.InstancedMesh(houseGeo, houseMat, nb.length), caps = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), MR.cornice, nb.length);
-  const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), col = new THREE.Color();
-  const tones = [0xd9d3c8, 0xe2dccf, 0xd2c8b6, 0xdcd6cb, 0xcfc5b3];
-  nb.forEach(([x, z, w, d, h], i) => {
-    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), (r() - 0.5) * 0.06);
-    mtx.compose(p.set(x, BASE_Y, z), q, s.set(w, h, d)); houses.setMatrixAt(i, mtx); houses.setColorAt(i, col.set(tones[i % tones.length]));
-    mtx.compose(p.set(x, BASE_Y + h + 0.25, z), q, s.set(w + 0.5, 0.5, d + 0.5)); caps.setMatrixAt(i, mtx);
+  const landTex = canvasTex(2048, 2048, (g, w, h) => {
+    const S = w / LAND, X = (x) => (x + LAND / 2) * S, Z = (z) => (z + LAND / 2) * S, R = (x0, z0, x1, z1, c) => { g.fillStyle = c; g.fillRect(X(x0), Z(z0), (x1 - x0) * S, (z1 - z0) * S); };
+    g.fillStyle = "#a59c7f"; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9000; i++) { g.fillStyle = ["rgba(120,128,84,.35)", "rgba(190,178,146,.35)", "rgba(96,104,70,.3)", "rgba(170,160,128,.3)"][i % 4]; const rr = 2 + r() * 14; g.beginPath(); g.arc(r() * w, r() * h, rr, 0, 6.283); g.fill(); }
+    // gardens of the plots: green, sandy or paved
+    plots.forEach(([x, z]) => { const c = ["#7d8a58", "#8b9461", "#b9ae92", "#6f7f4c", "#c7bea7"][(r() * 5) | 0]; R(x - 10.5, z - 10.5, x + 10.5, z + 10.5, c); g.fillStyle = "rgba(255,255,255,.08)"; g.fillRect(X(x - 10.5), Z(z - 10.5), 21 * S, 21 * S); });
+    // streets with pale pavements
+    const road = (x0, z0, x1, z1) => { R(x0 - 1.6, z0 - 1.6, x1 + 1.6, z1 + 1.6, "#c9c0ae"); R(x0, z0, x1, z1, "#47484b"); };
+    roadsZ.forEach((c) => road(-LAND / 2, c - 3, LAND / 2, c + 3));
+    roadsX.forEach((c) => road(c - 3, -LAND / 2, c + 3, LAND / 2));
+    // the residence's own streets: the main road (RUE) to the north, with its brick pavement and centre line
+    road(-LAND / 2, WZ0 - 14, LAND / 2, WZ0 - 4); R(-LAND / 2, WZ0 - 4, LAND / 2, WZ0 - 0.5, "#a7765f"); R(-LAND / 2, WZ0 - 17.5, LAND / 2, WZ0 - 14, "#a7765f");
+    g.fillStyle = "#e6e2d6"; for (let x = -LAND / 2; x < LAND / 2; x += 5) g.fillRect(X(x), Z(WZ0 - 9.15), 2.4 * S, 0.3 * S);
+    road(WX0 - 15, WZ0 - 14, WX0 - 5, LAND / 2); road(WX1 + 5, WZ0 - 14, WX1 + 15, LAND / 2); road(WX0 - 15, WZ1 + 5, WX1 + 15, WZ1 + 15);
+    R(WX0 - 5, WZ0, WX0 - 0.5, WZ1, "#a7765f");
+    // the plot of the residence itself (lawn drawn by the residence; here a clean edge)
+    R(WX0, WZ0, WX1, WZ1, "#6a7d45");
+  }); landTex.wrapS = landTex.wrapT = THREE.ClampToEdgeWrapping; landTex.anisotropy = 16;
+  const landMat = new THREE.MeshStandardMaterial({ map: landTex, roughness: 1 }); reveal && reveal(landMat);
+  { const g = new THREE.PlaneGeometry(LAND, LAND).rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, landMat); m.position.y = BASE_Y + 0.015; m.receiveShadow = true; group.add(m); }
+
+  // villas: a box per house with small windows on its sides, a parapet, a water tank on the roof; low wall round the plot
+  const nb = [];
+  plots.forEach(([gx, gz]) => {
+    if (r() < 0.08) return; // an empty plot here and there
+    const two = r() < 0.45, w = 8.5 + r() * 4, d = 8 + r() * 4, h = two ? 6.9 : 3.7;
+    const ox = (r() - 0.5) * (19 - w) * 0.8, oz = (r() - 0.5) * (19 - d) * 0.8;
+    nb.push({ x: gx + ox, z: gz + oz, w, d, h, two, gx, gz });
   });
-  houses.castShadow = caps.castShadow = true; houses.receiveShadow = caps.receiveShadow = true; group.add(houses, caps);
+  const facadeSmall = canvasTex(256, 128, (g, w, h) => {
+    g.fillStyle = "#f2ede4"; g.fillRect(0, 0, w, h);
+    g.fillStyle = "rgba(150,140,125,.18)"; g.fillRect(0, h - 10, w, 10);
+    for (let i = 0; i < 2; i++) { const x = i * w / 2 + w / 4 - 22; g.fillStyle = "#3a3632"; g.fillRect(x, 34, 44, 54); g.fillStyle = "#57636b"; g.fillRect(x + 4, 38, 36, 46); g.fillStyle = "#e3ddd2"; g.fillRect(x - 5, 88, 54, 5); }
+  });
+  const smallLit = canvasTex(256, 128, (g, w, h) => { g.fillStyle = "#000"; g.fillRect(0, 0, w, h); g.fillStyle = "rgba(255,190,115,.9)"; g.fillRect(w / 4 - 18, 38, 36, 46); });
+  const mkGeo = (floors) => { const g = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), uv = g.attributes.uv, n = g.attributes.normal; for (let i = 0; i < uv.count; i++) { if (Math.abs(n.getY(i)) > 0.5) uv.setXY(i, 0.02, 0.05); else uv.setXY(i, uv.getX(i) * 2, uv.getY(i) * floors); } return g; };
+  const houseMat = new THREE.MeshStandardMaterial({ map: facadeSmall, emissiveMap: smallLit, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.9 });
+  reveal && reveal(houseMat);
+  const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), col = new THREE.Color();
+  const tones = [0xffffff, 0xfbf7ef, 0xf3ebde, 0xf7f3ec, 0xefe6d6];
+  for (const two of [false, true]) {
+    const list = nb.filter((h) => h.two === two), m = new THREE.InstancedMesh(mkGeo(two ? 2 : 1), houseMat, list.length);
+    list.forEach((h, i) => { mtx.compose(p.set(h.x, BASE_Y, h.z), q.identity(), s.set(h.w, h.h, h.d)); m.setMatrixAt(i, mtx); m.setColorAt(i, col.set(tones[(i * 7) % tones.length])); });
+    m.castShadow = m.receiveShadow = true; group.add(m);
+  }
+  const ring = (name, geo, mat, fill) => { const items = []; nb.forEach((h) => fill(h, items)); const m = new THREE.InstancedMesh(geo, mat, items.length); items.forEach((t, i) => { mtx.compose(p.set(t[0], t[1], t[2]), q.identity(), s.set(t[3], t[4], t[5])); m.setMatrixAt(i, mtx); }); m.castShadow = true; m.receiveShadow = true; group.add(m); return m; };
+  const unit = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+  // parapets: four thin walls round the roof
+  ring("parapet", unit, MR.cornice, (h, it) => { const y = BASE_Y + h.h, t = 0.25, hh = 0.75; it.push([h.x, y, h.z - h.d / 2 + t / 2, h.w + 0.2, hh, t], [h.x, y, h.z + h.d / 2 - t / 2, h.w + 0.2, hh, t], [h.x - h.w / 2 + t / 2, y, h.z, t, hh, h.d], [h.x + h.w / 2 - t / 2, y, h.z, t, hh, h.d]); });
+  // garden walls round each plot, white, with a gap for the gate on the street side
+  ring("wall", unit, MR.cornice, (h, it) => { const e = 10.5, y = BASE_Y, hh = 1.7, t = 0.25; it.push([h.gx, y, h.gz - e, 21, hh, t], [h.gx - 6, y, h.gz + e, 9, hh, t], [h.gx + 6, y, h.gz + e, 9, hh, t], [h.gx - e, y, h.gz, t, hh, 21], [h.gx + e, y, h.gz, t, hh, 21]); });
+  // rooftop water tanks and a small stair head on the taller houses
+  const tankGeo = new THREE.CylinderGeometry(0.55, 0.55, 1.4, 12).rotateZ(Math.PI / 2).translate(0, 0.75, 0);
+  ring("tank", tankGeo, MR.tank, (h, it) => { if (r() < 0.75) it.push([h.x - h.w / 4, BASE_Y + h.h, h.z + h.d / 4, 1, 1, 1]); });
+  ring("stair", unit, houseMat, (h, it) => { if (h.two && r() < 0.6) it.push([h.x + h.w / 4, BASE_Y + h.h, h.z - h.d / 4, 2.6, 2.4, 2.6]); });
 
   // ——— trees: palms along the plot wall and the street, jacarandas and bushes in the patios, round trees far away
   const palms = [], jacs = [], bushes = [], far = [];
@@ -205,8 +235,8 @@ export function buildResidence(M, reveal) {
   for (let x = -150; x < 150; x += 11) (Math.round(x / 11) % 2 ? jacs : palms).push([x, WZ0 - 2.3, 0.85]);
   for (const [z0, z1] of [[-72, -49], [28, 60]]) { const zc = (z0 + z1) / 2, d = z1 - z0; for (const sx of [-1, 1]) for (const sz of [-1, 1]) (sz < 0 ? jacs : palms).push([sx * 13.5, zc + sz * (d / 2 - 4), 0.95]); for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) bushes.push([sx * 5.5, z0 + 4 + k * (d - 8) / 2, 1]); }
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) bushes.push([sx * 9, -17 + sz * 5.5, 1.1]);
-  nb.forEach(([x, z, w, d]) => { if (r() < 0.55) far.push([x + w / 2 + 3 + r() * 2, z + (r() - 0.5) * d, 0.55 + r() * 0.35]); if (r() < 0.25) palms.push([x - w / 2 - 2.5, z + (r() - 0.5) * d, 0.8]); });
-  for (let i = 0; i < 260; i++) { const a = r() * 6.283, d = 140 + r() * 260, x = Math.cos(a) * d, z = Math.sin(a) * d * 1.1; if (x > WX0 - 20 && x < WX1 + 20 && z > WZ0 - 20 && z < WZ1 + 20) continue; far.push([x, z, 0.8 + r() * 0.8]); }
+  nb.forEach((h) => { const n = 1 + (r() * 2.4 | 0); for (let k = 0; k < n; k++) { const a = r() * 6.283, tx = h.gx + Math.cos(a) * 8.4, tz = h.gz + Math.sin(a) * 8.4; if (r() < 0.22) palms.push([tx, tz, 0.75 + r() * 0.2]); else if (r() < 0.12) jacs.push([tx, tz, 0.7]); else far.push([tx, tz, 0.4 + r() * 0.3]); } });
+  for (let i = 0; i < 220; i++) { const a = r() * 6.283, d = 380 + r() * 60, x = Math.cos(a) * d, z = Math.sin(a) * d * 1.1; if (x > WX0 - 20 && x < WX1 + 20 && z > WZ0 - 20 && z < WZ1 + 20) continue; far.push([x, z, 0.8 + r() * 0.8]); }
 
   // palm: curved trunk + arching fronds (uses the journey's own frond texture)
   const palmTrunk = (() => { const h = 7, g = new THREE.CylinderGeometry(0.17, 0.25, h, 8, 6, true).translate(0, h / 2, 0), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i); P.setX(i, P.getX(i) + 0.25 * y * y / h); } g.computeVertexNormals(); return g; })();
@@ -234,6 +264,6 @@ export function buildResidence(M, reveal) {
   const centre = new THREE.Vector3(0, 0, 0).applyMatrix4(group.matrixWorld);
   return {
     group, centre,
-    setNight(n) { MR.facade.emissiveIntensity = 1.9 * n; houseMat.emissiveIntensity = 0.7 * n; jacV.color.setScalar(1 - 0.35 * n); },
+    setNight(n) { MR.facade.emissiveIntensity = 1.9 * n; houseMat.emissiveIntensity = 0.9 * n; jacV.color.setScalar(1 - 0.35 * n); },
   };
 }

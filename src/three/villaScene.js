@@ -472,7 +472,7 @@ export function createVillaScene(canvas, opts = {}) {
   { const seen = new Set(); scene.traverse((o) => { if (!o.isMesh && !o.isInstancedMesh) return; for (const m of [].concat(o.material)) { if (!m || seen.has(m) || !m.isMeshStandardMaterial) continue; if (m === M.jac || m === M.fJac || m === M.jacTrunk || m === bpMat) continue; seen.add(m); reveal(m); } }); }
   // the whole residence around the duplex, for the zoom-out that ends the journey (replaces the generic neighbours)
   let RES = null;
-  try { if (Q.get("res") !== "0") { RES = buildResidence(M, reveal); scene.add(RES.group); out.visible = false; } } catch (e) { console.warn("residence", e); RES = null; }
+  try { if (Q.get("res") !== "0") { RES = buildResidence(M, reveal); scene.add(RES.group); out.visible = false; ground.position.y = -0.62; } } catch (e) { console.warn("residence", e); RES = null; }
   let resNight = 0;
   let clayOn = null;
   function setClay(on) {
@@ -558,6 +558,7 @@ export function createVillaScene(canvas, opts = {}) {
     pCur = p;
     const pAll = p, f = RES ? clamp((pAll - SPLIT) / (1 - SPLIT)) : 0; p = RES ? Math.min(1, pAll / SPLIT) : pAll;
     const u = uOf(p); camera.position.copy(cp.getPoint(u)); look.copy(ctg.getPoint(u));
+    { const nr = f > 0 ? lerp(0.05, 4, smooth(0.08, 0.45, f)) : 0.05; if (Math.abs(camera.near - nr) > 1e-4) { camera.near = nr; camera.updateProjectionMatrix(); } }
     if (f > 0) {
       const e = easeIO(f); camera.position.copy(fcp.getPoint(e)); look.copy(fct.getPoint(e));
       if (camera.aspect < 1) camera.position.sub(look).multiplyScalar(1 + 0.45 * e).add(look); // portrait: stand further back
