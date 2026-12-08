@@ -585,3 +585,4 @@ td:first-child{font-weight:400}
 .nav{justify-content:flex-start;gap:28px}
 .nav>a:first-child{margin-left:auto}.nav>a:last-child{margin-right:auto}
 @media(max-width:1200px){.brand span{display:none}.nav{gap:20px}}
+@media(max-width:1180px){.cta-top{display:none}}
