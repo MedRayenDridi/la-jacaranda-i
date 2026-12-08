@@ -213,10 +213,10 @@ async function openReal(u){
   showLoad("Chargement de la maison",.05);$("#v3").classList.add("realm");
   let M;try{await load3();M=await fetch(asset(REAL[u.id])).then(r=>r.json())}catch(e){setLoad("La 3D n'a pas pu se charger. Vérifiez la connexion internet.",-1);return}
   v3init();v3clear();const T=THREE,s=V.scene;
-  {const c=document.createElement("canvas");c.width=4;c.height=256;const g=c.getContext("2d"),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,"#5f97cf");gr.addColorStop(.45,"#a9c9e6");gr.addColorStop(.8,"#efd9c0");gr.addColorStop(1,"#f6e2c8");g.fillStyle=gr;g.fillRect(0,0,4,256);const bt=new T.CanvasTexture(c);bt.encoding=T.sRGBEncoding;s.background=bt}
-  s.fog=new T.Fog(0xf0dfca,70,170);V.r.toneMappingExposure=.95;if(V.env){s.environment=V.env}
-  s.add(new T.HemisphereLight(0xeaf0f7,0xc9a77c,V.env?.55:.8));
-  const sun=new T.DirectionalLight(0xffcf96,V.env?2.15:1.9);sun.position.set(-12,11,-9);sun.castShadow=true;const sc=sun.shadow.camera;sc.left=sc.bottom=-14;sc.right=sc.top=14;sc.near=1;sc.far=50;sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-.0003;sun.shadow.normalBias=.025;s.add(sun);
+  {const c=document.createElement("canvas");c.width=4;c.height=256;const g=c.getContext("2d"),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,"#3c6aa3");gr.addColorStop(.4,"#8fa9c9");gr.addColorStop(.66,"#e9b892");gr.addColorStop(.86,"#f6a970");gr.addColorStop(1,"#f9c48c");g.fillStyle=gr;g.fillRect(0,0,4,256);const bt=new T.CanvasTexture(c);bt.encoding=T.sRGBEncoding;s.background=bt}
+  s.fog=new T.Fog(0xf2c49a,55,165);V.r.toneMappingExposure=.92;if(V.env){s.environment=warmEnv()}
+  s.add(new T.HemisphereLight(0xd9d6e2,0xb07a52,V.env?.28:.7));
+  const sun=new T.DirectionalLight(0xff9a52,V.env?3.7:3);sun.position.set(-15,5.2,-7);sun.castShadow=true;const sc=sun.shadow.camera;sc.left=sc.bottom=-16;sc.right=sc.top=16;sc.near=1;sc.far=60;sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-.0003;sun.shadow.normalBias=.025;s.add(sun);
   setLoad("Mise en place des meubles",.5);hookLoading(.5,.95);
   V.real=await window.REAL3D.build(T,s,V.r,M);
   s.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(m=>{if(m&&"envMapIntensity"in m)m.envMapIntensity=Math.min(m.envMapIntensity??1,.4)})});
@@ -229,6 +229,8 @@ async function openReal(u){
 }
 /* opening of the guided visit: the duplex shown whole, on a round podium in a studio light, the camera turning
    slowly around it — then a flight in through the garden to the first stop of the tour */
+/* a sunset sky to light and reflect from: blue-grey zenith, orange horizon, warm ground, a bright low sun */
+function warmEnv(){if(V.envWarm)return V.envWarm;const T=THREE,sc=new T.Scene(),g=new T.SphereGeometry(10,48,24),p=g.attributes.position,c=[],top=new T.Color(0xaab6cc),hor=new T.Color(0xffa866),bot=new T.Color(0x5e4030),col=new T.Color();for(let i=0;i<p.count;i++){const y=p.getY(i)/10;if(y>0)col.copy(hor).lerp(top,Math.pow(y,.5));else col.copy(hor).lerp(bot,Math.min(1,-y*3.5));c.push(col.r,col.g,col.b)}g.setAttribute("color",new T.Float32BufferAttribute(c,3));sc.add(new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide})));const sd=new T.Mesh(new T.SphereGeometry(1.1,16,8),new T.MeshBasicMaterial({color:new T.Color(7,3.4,1.3)}));sd.position.set(-8.4,2.9,-3.9);sc.add(sd);const pm=new T.PMREMGenerator(V.r);V.envWarm=pm.fromScene(sc,.02).texture;pm.dispose();return V.envWarm}
 function realIntro(u){
   const T=THREE,s=V.scene;V.podHide=[];V.real.groups.ground.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.parameters&&o.geometry.parameters.width>=200){o.visible=false;V.podHide.push(o)}});const box=new T.Box3(),bb=new T.Box3();[V.real.groups.ground,...V.real.groups.L].forEach(g=>{g.updateMatrixWorld(true);g.traverse(o=>{if(o.isMesh&&o.visible){bb.setFromObject(o);const d=bb.getSize(new T.Vector3());if(Math.hypot(d.x,d.z)<70)box.union(bb)}})});const c=box.getCenter(new T.Vector3()),sz=box.getSize(new T.Vector3()),R=Math.hypot(sz.x,sz.z)/2*1.03;
   const g=new T.Group();g.position.set(c.x,0,c.z);s.add(g);V.podium=g;
@@ -242,7 +244,7 @@ function realIntro(u){
   const sh=new T.Mesh(new T.PlaneGeometry(R*3.4,R*3.4),new T.MeshBasicMaterial({map:new T.CanvasTexture(sc),transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=-2.6;g.add(sh);
   const fl=new T.Mesh(new T.CircleGeometry(400,64),mat({color:0xe9dfd1,roughness:1}));fl.rotation.x=-Math.PI/2;fl.position.y=-2.62;g.add(fl);V.podFloor=fl;
   // studio light: soft gradient behind, matching haze
-  V.skyBg=s.background;V.skyFog=s.fog;const bc=document.createElement("canvas");bc.width=4;bc.height=256;const bg=bc.getContext("2d"),bgr=bg.createLinearGradient(0,0,0,256);bgr.addColorStop(0,"#f8f2ea");bgr.addColorStop(.6,"#f0e6d9");bgr.addColorStop(1,"#e4d8c8");bg.fillStyle=bgr;bg.fillRect(0,0,4,256);const bt=new T.CanvasTexture(bc);bt.encoding=T.sRGBEncoding;s.background=bt;s.fog=new T.Fog(0xe9dfd1,R*4,R*9);
+  V.skyBg=s.background;V.skyFog=s.fog;const bc=document.createElement("canvas");bc.width=4;bc.height=256;const bg=bc.getContext("2d"),bgr=bg.createLinearGradient(0,0,0,256);bgr.addColorStop(0,"#f6eee6");bgr.addColorStop(.55,"#f3e0cc");bgr.addColorStop(1,"#e9c9a8");bg.fillStyle=bgr;bg.fillRect(0,0,4,256);const bt=new T.CanvasTexture(bc);bt.encoding=T.sRGBEncoding;s.background=bt;s.fog=new T.Fog(0xedd3b8,R*4,R*9);
   V.intro={t:0,R,c,a0:-2.2};V.introC=c;V.ctl.enabled=false;$("#v3").classList.add("intro");
   const el=$("#v3intro");if(el){el.innerHTML=`<p class="k">Duplex ${u.id} · Jacaranda 1</p><h2>${u.id}</h2><dl><div><dt>Type</dt><dd>${typeName(u.type)}</dd></div><div><dt>Surface</dt><dd>${String(u.surf).replace(".",",")} m²</dd></div><div><dt>Jardin</dt><dd>${u.garden} m²</dd></div></dl><div class="a"><button class="go">Entrer dans la maison</button><button class="fr">Visite libre</button></div>`;el.classList.add("on");el.querySelector(".go").onclick=()=>introEnd(true);el.querySelector(".fr").onclick=()=>{introEnd(false);setWalk(true)}}
   V.introAuto=setTimeout(()=>V.intro&&introEnd(true),location.search.includes("nointro")?1e9:14000);

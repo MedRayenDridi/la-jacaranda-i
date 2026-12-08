@@ -42,7 +42,7 @@
     const woodC = (base, dark) => cv(512, (g, s) => { g.fillStyle = base; g.fillRect(0, 0, s, s); g.strokeStyle = dark; for (let i = 0; i < 110; i++) { g.globalAlpha = .1 + Math.random() * .25; g.lineWidth = Math.random() * 2.4; g.beginPath(); const y = Math.random() * s; g.moveTo(0, y); g.bezierCurveTo(s / 3, y + Math.random() * 14 - 7, 2 * s / 3, y + Math.random() * 14 - 7, s, y); g.stroke(); } g.globalAlpha = 1; });
     MAT.walnut = S({ roughness: .42, map: tex(woodC("#6a432a", "#3a2214")) });
     MAT.oak = S({ roughness: .5, map: tex(woodC("#c39a6b", "#87623f")) });
-    MAT.wall = S({ color: 0xf3efe7, roughness: .93, normalMap: MAT.plasterN, normalScale: new T.Vector2(.25, .25) });
+    MAT.wall = S({ color: 0xf2e9dc, roughness: .93, normalMap: MAT.plasterN, normalScale: new T.Vector2(.25, .25) });
     MAT.cap = S({ color: 0xbab3a7, roughness: .9 });
     MAT.ceiling = S({ color: 0xfbfaf7, roughness: 1, side: T.DoubleSide });
     MAT.lacq = S({ color: 0xefebe3, roughness: .32 });
@@ -354,6 +354,51 @@
     [[X0 + 1.2, (Z0 + Z1) / 2 - .6, 90], [X0 + 1.2, (Z0 + Z1) / 2 + .6, 90]].forEach(([lx, lz, r]) => { const k = new T.Group(); k.position.set(lx, y, lz); k.rotation.y = r * Math.PI / 180; groups.roof.add(k); F.lounge(k); });
   }
 
+  /* ---------- interior finishing and sunset lighting fixtures ---------- */
+  function interiorDetails(M, groups) {
+    if (!MAT.skirt) {
+      MAT.skirt = new T.MeshStandardMaterial({ color: 0xf6f1e8, roughness: .38 });
+      MAT.bezel = new T.MeshStandardMaterial({ color: 0xece6db, roughness: .4, metalness: .2 });
+      MAT.glowWarm = new T.MeshStandardMaterial({ color: 0xfff3df, emissive: 0xffc27a, emissiveIntensity: 2.2, roughness: .3 });
+      MAT.glowSoft = new T.MeshStandardMaterial({ color: 0xffe9cc, emissive: 0xffb062, emissiveIntensity: 1.1, roughness: .5, transparent: true, opacity: .95 });
+    }
+    M.levels.forEach((lv, i) => {
+      const bt = batcher(), g = groups.L[i], e1 = .012 / C, e2 = .028 / C;
+      lv.walls.forEach(([x, z, w, h]) => {
+        // skirting at the floor, a small crown moulding under the ceiling
+        bt.box(MAT.skirt, (w + 2 * e1) * C, .11, (h + 2 * e1) * C, wx(x + w / 2), lv.y0 + .055, wz(z + h / 2));
+        bt.box(MAT.skirt, (w + 2 * e2) * C, .07, (h + 2 * e2) * C, wx(x + w / 2), lv.y0 + lv.hgt - .035, wz(z + h / 2));
+        bt.box(MAT.skirt, (w + 2 * e1) * C, .025, (h + 2 * e1) * C, wx(x + w / 2), lv.y0 + lv.hgt - .085, wz(z + h / 2));
+      });
+      // recessed downlights round each ceiling light, a warm glowing lens in a bezel
+      (M.lights || []).filter(l => l[2] === i).forEach(([x, z]) => {
+        [[0, 0], [.9, 0], [-.9, 0], [0, .9], [0, -.9]].forEach(([dx, dz], k) => {
+          const px = wx(x) + dx, pz = wz(z) + dz, y = lv.y0 + lv.hgt - .004;
+          const r = new T.CylinderGeometry(.075, .075, .012, 24); r.translate(px, y, pz); bt.put(MAT.bezel, r);
+          const l = new T.CylinderGeometry(.05, .05, .014, 20); l.translate(px, y - .002, pz); bt.put(k ? MAT.glowSoft : MAT.glowWarm, l);
+        });
+      });
+      bt.flush(g, false);
+    });
+    // garden at dusk: bollards along the paved paths, lights in the pool walls
+    const bt = batcher(), G = groups.ground, gr = M.ground;
+    (gr.pave || []).forEach(([x, z, w, h]) => {
+      const along = w >= h, L = (along ? w : h) * C, n = Math.max(1, Math.floor(L / 3.2));
+      for (let k = 0; k < n; k++) {
+        const t = (k + .5) / n, px = along ? wx(x) + t * w * C : wx(x) + .25, pz = along ? wz(z) + .25 : wz(z) + t * h * C;
+        const post = new T.CylinderGeometry(.055, .065, .55, 14); post.translate(px, .275, pz); bt.put(MAT.bronze || MAT.alu, post);
+        const lens = new T.CylinderGeometry(.05, .05, .07, 14); lens.translate(px, .48, pz); bt.put(MAT.glowWarm, lens);
+        const cap = new T.CylinderGeometry(.075, .06, .03, 14); cap.translate(px, .56, pz); bt.put(MAT.bronze || MAT.alu, cap);
+      }
+    });
+    if (gr.pool) {
+      const [qx, qz, qw, qh] = gr.pool, glowPool = new T.MeshStandardMaterial({ color: 0xe8fbff, emissive: 0x8fe6ff, emissiveIntensity: 2, roughness: .2 });
+      [.25, .5, .75].forEach(t => [wx(qx) + .03, wx(qx + qw) - .03].forEach(px => { const d = new T.CylinderGeometry(.09, .09, .02, 20); d.rotateZ(Math.PI / 2); d.translate(px, -.55, wz(qz) + t * qh * C); bt.put(glowPool, d); }));
+      MAT.pooltile.emissive = new T.Color(0x1f8fb0); MAT.pooltile.emissiveIntensity = .18;
+    }
+    bt.flush(G, false);
+  }
+
   const F = {};
   F.rug = (g, o) => { const c = o.c || "#d8ccb9"; R(g, o.w, .014, o.d, .006, fab(c, 1), 0, .007, 0, false); return [0, 0]; };
   F.sofa = (g, o) => {
@@ -512,8 +557,9 @@
     (M.shell || []).forEach(r => { wallBox(groups.roof, r, rt + .28, rt + .9, MAT.wall); const [x, y, w, h] = r, e = 2; wallBox(groups.roof, [x - e, y - e, w + 2 * e, h + 2 * e], rt + .9, rt + 1.02, MAT.lacq); wallBox(groups.roof, [x - 1, y - 1, w + 2, h + 2], rt - .05, rt + .12, MAT.lacq); });
     (M.shell || []).forEach(r => { const [x, y, w, h] = r, e = 1; wallBox(groups.L[0], [x - e, y - e, w + 2 * e, h + 2 * e], M.levels[1].y0 - .2, M.levels[1].y0 - .04, MAT.lacq); });
     try { facade(M, groups, inside, rt); } catch (e) { console.warn("facade", e); }
+    try { interiorDetails(M, groups); } catch (e) { console.warn("interior", e); }
     const lights = [];
-    (M.lights || []).forEach(([x, y, l]) => { const p = new T.PointLight(0xffdcae, .5, 7, 2); p.position.set(wx(x), M.levels[l].y0 + M.levels[l].hgt - .35, wz(y)); groups.L[l].add(p); lights.push(p); });
+    (M.lights || []).forEach(([x, y, l]) => { const p = new T.PointLight(0xffa056, 1.25, 7.5, 2); p.position.set(wx(x), M.levels[l].y0 + M.levels[l].hgt - .35, wz(y)); groups.L[l].add(p); lights.push(p); });
 
     const grids = M.levels.map((lv, i) => {
       const gw = M.w, gh = M.h, g = new Uint8Array(gw * gh);
