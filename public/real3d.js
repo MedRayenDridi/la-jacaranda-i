@@ -338,20 +338,51 @@
       });
     });
     b0.flush(groups.L[0]); if (b1 !== b0) b1.flush(groups.L[1]); bR.flush(groups.roof);
-    // roof terrace: deck, pergola with slats, planters with shrubs, two lounge chairs
-    const fr = (M.foot || [])[0]; if (!fr) return;
-    const [x, z, w, h] = fr, m5 = Math.round(.5 / C);
-    const cx0 = x + w - Math.round(4.4 / C), cx1 = x + w - m5, cz0 = z + m5, cz1 = Math.min(z + h - m5, cz0 + Math.round(4.2 / C));
-    const X0 = wx(cx0), X1 = wx(cx1), Z0 = wz(cz0), Z1 = wz(cz1), y = rt + .285, H = 2.45, bt = batcher(), mW = MAT.fac;
-    groups.roof.add(planeRects([[cx0, cz0, cx1 - cx0, cz1 - cz0]], y + .004, MAT.deck, 2));
-    [[X0, Z0], [X1, Z0], [X0, Z1], [X1, Z1], [X0, (Z0 + Z1) / 2], [X1, (Z0 + Z1) / 2]].forEach(([px, pz]) => { bt.box(mW, .17, H, .17, px, y + H / 2, pz); bt.box(mW, .26, .08, .26, px, y + H - .04, pz); });
-    bt.box(mW, .14, .26, Z1 - Z0 + .5, X0, y + H + .13, (Z0 + Z1) / 2); bt.box(mW, .14, .26, Z1 - Z0 + .5, X1, y + H + .13, (Z0 + Z1) / 2);
-    for (let zz = Z0 - .15; zz <= Z1 + .15; zz += .27) bt.box(mW, X1 - X0 + .5, .2, .05, (X0 + X1) / 2, y + H + .36, zz);
-    const px0 = wx(x) + .9, px1 = X0 - .5, pz = wz(z) + .45;
-    if (px1 - px0 > 1) { bt.box(mW, px1 - px0, .5, .5, (px0 + px1) / 2, y + .25, pz); const soil = new T.MeshStandardMaterial({ color: 0x3b2c20, roughness: 1 }); bt.box(soil, px1 - px0 - .08, .02, .42, (px0 + px1) / 2, y + .49, pz); for (let xx = px0 + .35; xx < px1 - .2; xx += .62) makeShrub(bt, xx, y + .5, pz, rnd(.85, 1.2)); }
-    for (let zz = Z0 + .4; zz < Z1 - .3; zz += .7) { bt.box(mW, .42, .45, .42, X1 - .4, y + .225, zz); makeShrub(bt, X1 - .4, y + .45, zz, rnd(.8, 1.05)); }
+    // the second floor: apartment A2-1 (S+3, 155 m2) stands on the duplex, set back behind its pergola terraces along the
+    // north and west edges, as on the promoter's plan (level 2); kept as an exterior volume (not visited)
+    const foot = M.foot || []; if (!foot.length) return;
+    const bx0 = Math.min(...foot.map(r => r[0])), bz0 = Math.min(...foot.map(r => r[1]));
+    const TW = Math.round(1.6 / C), TN = Math.round(1.55 / C), ins = .03 / C;
+    const vol = foot.map(([x, z, w, h]) => { const x0 = Math.max(x, bx0 + TW) + ins, z0 = Math.max(z, bz0 + TN) + ins, x1 = x + w - ins, z1 = z + h - ins; return x1 - x0 > 8 && z1 - z0 > 8 ? [x0, z0, x1 - x0, z1 - z0] : null; }).filter(Boolean);
+    const inVol = (cx, cz) => vol.some(([x, z, w, h]) => cx > x && cx < x + w && cz > z && cz < z + h);
+    const y0 = rt + .285, H2 = 3.0, y1 = y0 + H2, bt = batcher(), mW = MAT.fac;
+    if (!MAT.glass2) MAT.glass2 = new T.MeshStandardMaterial({ color: 0x3d4850, roughness: .12, metalness: .55, envMapIntensity: 1 });
+    vol.forEach(([x, z, w, h]) => { bt.box(mW, w * C, H2, h * C, wx(x + w / 2), y0 + H2 / 2, wz(z + h / 2)); bt.box(MAT.fac, w * C, .22, h * C, wx(x + w / 2), y1 + .11, wz(z + h / 2)); });
+    // outer faces of the volume: windows (french windows on the terrace sides), rustication, parapet and cornice
+    const faces = [];
+    vol.forEach(([x, z, w, h]) => {
+      const e = 3; // cells: test just outside each face
+      [[x, z, x + w, z, 0, -1], [x, z + h, x + w, z + h, 0, 1], [x, z, x, z + h, -1, 0], [x + w, z, x + w, z + h, 1, 0]].forEach(([ax, az, bx, bz, nx, nz]) => {
+        const mx = (ax + bx) / 2 + nx * e, mz = (az + bz) / 2 + nz * e; if (inVol(mx, mz)) return;
+        const along = nz !== 0; faces.push({ along, n: along ? nz : nx, f: along ? wz(az) : wx(ax), u0: along ? wx(ax) : wz(az), u1: along ? wx(bx) : wz(bz), terr: (nz < 0 && Math.abs(az - (bz0 + TN + ins)) < 2) || (nx < 0 && Math.abs(ax - (bx0 + TW + ins)) < 2) });
+      });
+    });
+    const fb2 = (s, a, b, ya, yb, p0, p1, m = mW) => { const c = (a + b) / 2, o = s.f + s.n * (p0 + p1) / 2; if (s.along) bt.box(m, b - a, yb - ya, p1 - p0, c, (ya + yb) / 2, o); else bt.box(m, p1 - p0, yb - ya, b - a, o, (ya + yb) / 2, c); };
+    faces.forEach(s => {
+      const L = s.u1 - s.u0, n = Math.max(1, Math.floor(L / 3.3)), holes = [];
+      for (let k = 0; k < n; k++) { const c = s.u0 + (k + .5) * L / n, ww = s.terr ? 1.9 : 1.3; if (c - ww / 2 > s.u0 + .45 && c + ww / 2 < s.u1 - .45) holes.push([c - ww / 2, c + ww / 2, s.terr ? y0 + .05 : y0 + .9, y0 + 2.35]); }
+      for (let y = y0 + .14; y + .3 < y1 - .1; y += .465) { const yb = Math.min(y + .42, y1 - .1); let iv = [[s.u0, s.u1]]; holes.filter(h => h[2] - .12 < yb && h[3] + .26 > y).forEach(([a, b]) => { const nx = []; iv.forEach(([p, q]) => { if (b + .19 <= p || a - .19 >= q) nx.push([p, q]); else { if (a - .19 > p) nx.push([p, a - .19]); if (b + .19 < q) nx.push([b + .19, q]); } }); iv = nx; }); iv.filter(([p, q]) => q - p > .06).forEach(([p, q]) => fb2(s, p, q, y, yb, 0, .03)); }
+      holes.forEach(([a, b, ya, yb]) => {
+        fb2(s, a, b, ya, yb, -.06, .005, MAT.glass2); fb2(s, a, b, yb - .62, yb - .58, .005, .03, MAT.alu); fb2(s, (a + b) / 2 - .02, (a + b) / 2 + .02, ya, yb, .005, .03, MAT.alu);
+        fb2(s, a - .15, a, ya, yb, 0, .075); fb2(s, b, b + .15, ya, yb, 0, .075); fb2(s, a - .21, b + .21, yb, yb + .15, 0, .1); fb2(s, a - .28, b + .28, yb + .15, yb + .21, 0, .16);
+        if (ya > y0 + .5) fb2(s, a - .2, b + .2, ya - .09, ya - .02, 0, .13);
+      });
+      fb2(s, s.u0 - .1, s.u1 + .1, y1 - .1, y1 + .15, 0, .07);
+      fb2(s, s.u0, s.u1, y1 + .22, y1 + .85, -.15, 0); // parapet
+      fb2(s, s.u0 - .16, s.u1 + .16, y1 + .85, y1 + .93, 0, .16); fb2(s, s.u0 - .24, s.u1 + .24, y1 + .93, y1 + 1.01, 0, .24); fb2(s, s.u0 - .3, s.u1 + .3, y1 + 1.01, y1 + 1.08, 0, .3);
+    });
+    // the terraces: tiled floor, a pergola over each strip, planters and two chairs
+    const tz0 = wz(bz0), tz1 = wz(bz0 + TN), tx0 = wx(bx0), tx1 = wx(bx0 + TW), fx1 = Math.max(...foot.map(r => wx(r[0] + r[2]))), fz1 = Math.max(...foot.map(r => wz(r[1] + r[3])));
+    groups.roof.add(planeRects([[bx0 + 1, bz0 + 1, Math.round((fx1 - tx0) / C) - 2, TN - 1], [bx0 + 1, bz0 + TN, TW - 1, Math.round((fz1 - tz1) / C) - 1]], y0 + .006, MAT.deck, 2));
+    const PH = 2.55, post = (px, pz) => { bt.box(mW, .16, PH, .16, px, y0 + PH / 2, pz); bt.box(mW, .24, .08, .24, px, y0 + PH - .04, pz); };
+    for (let x = tx0 + .25; x < fx1 - .2; x += 3) post(x, tz0 + .25);
+    for (let z = tz1 + 2.6; z < fz1 - .2; z += 3) post(tx0 + .25, z);
+    bt.box(mW, fx1 - tx0 - .2, .22, .14, (tx0 + fx1) / 2, y0 + PH + .11, tz0 + .25); bt.box(mW, .14, .22, fz1 - tz0 - .2, tx0 + .25, y0 + PH + .11, (tz0 + fz1) / 2);
+    for (let x = tx0 + .2; x < fx1 - .1; x += .3) bt.box(mW, .045, .18, tz1 - tz0 + .1, x, y0 + PH + .3, (tz0 + tz1) / 2);
+    for (let z = tz1 + .1; z < fz1 - .1; z += .3) bt.box(mW, tx1 - tx0 + .1, .18, .045, (tx0 + tx1) / 2, y0 + PH + .3, z);
+    for (const [px, pz] of [[tx0 + .45, tz0 + .45], [fx1 - .5, tz0 + .45], [tx0 + .45, fz1 - .5]]) { bt.box(mW, .55, .5, .55, px, y0 + .25, pz); makeShrub(bt, px, y0 + .5, pz, 1.1); }
     bt.flush(groups.roof);
-    [[X0 + 1.2, (Z0 + Z1) / 2 - .6, 90], [X0 + 1.2, (Z0 + Z1) / 2 + .6, 90]].forEach(([lx, lz, r]) => { const k = new T.Group(); k.position.set(lx, y, lz); k.rotation.y = r * Math.PI / 180; groups.roof.add(k); F.lounge(k); });
+    [[tx0 + .8, tz1 + 1.5], [tx0 + .8, tz1 + 2.5]].forEach(([lx, lz]) => { const k = new T.Group(); k.position.set(lx, y0, lz); k.rotation.y = Math.PI / 2; groups.roof.add(k); F.lounge(k); });
   }
 
   /* ---------- interior finishing and sunset lighting fixtures ---------- */

@@ -107,6 +107,7 @@ export function createVillaScene(canvas, opts = {}) {
   M.canvas = std({ color: 0xf0e9dc, roughness: 0.95, side: THREE.DoubleSide });
   M.stone2 = std({ color: 0xd6cfc2, roughness: 0.9 });
   M.black = std({ color: 0x151515, roughness: 0.3 });
+  M.glassDark = std({ color: 0x34414a, roughness: 0.1, metalness: 0.55 });
   const CLAY = std({ color: 0xe9e6df, roughness: 0.9 });
   // ——— pool: the water is clear (more reflective at grazing angles, Fresnel), the basin under it is a mosaic that
   // turns deeper blue with depth, has a darker waterline band and catches moving caustics from the sun
@@ -282,6 +283,44 @@ export function createVillaScene(canvas, opts = {}) {
   // roof slab and parapet, pergola on the roof terrace
   box("trim", -6, ROOF, -5, 12, 0.25, FZ + 5, "roof"); box("trim", -6, ROOF + 0.25, -5, 12, 0.5, 0.15, "roof"); box("trim", -6, ROOF + 0.25, FZ - 0.15, 12, 0.5, 0.15, "roof");
   box("trim", -6, ROOF + 0.25, -5, 0.15, 0.5, FZ + 5, "roof"); box("trim", 5.85, ROOF + 0.25, -5, 0.15, 0.5, FZ + 5, "roof");
+  // apartment A2-1 on the second floor, above the duplex: set back behind pergola terraces on the garden side (+z, west on
+  // the plan) and on the north side (-x), as on the promoter's level-2 plan; an exterior volume only
+  {
+    const y0 = ROOF + 0.25, H2 = 3.0, y1 = y0 + H2, vx0 = -6 + 1.6, vx1 = 6 - 0.03, vz0 = -5 + 0.03, vz1 = FZ - 1.55;
+    box("plaster", vx0, y0, vz0, vx1 - vx0, H2, vz1 - vz0, "roof"); box("trim", vx0, y1, vz0, vx1 - vx0, 0.22, vz1 - vz0, "roof");
+    const faces = [ // plane, outward normal, extent, terrace side
+      { ax: "x", c: vz0, n: -1, u: [vx0, vx1], terr: false }, { ax: "x", c: vz1, n: 1, u: [vx0, vx1], terr: true },
+      { ax: "z", c: vx0, n: -1, u: [vz0, vz1], terr: true }, { ax: "z", c: vx1, n: 1, u: [vz0, vz1], terr: false },
+    ];
+    const fb = (F, a, b, ya, yb, p0, p1, mat = "trim") => { const o = F.c + F.n * p0, d = p1 - p0; if (F.ax === "x") box(mat, a, ya, F.n > 0 ? o : o - d, b - a, yb - ya, d, "roof"); else box(mat, F.n > 0 ? o : o - d, ya, a, d, yb - ya, b - a, "roof"); };
+    for (const F of faces) {
+      const L = F.u[1] - F.u[0], n = Math.max(1, Math.floor(L / 3.3)), holes = [];
+      for (let k = 0; k < n; k++) { const c = F.u[0] + (k + 0.5) * L / n, w = F.terr ? 1.9 : 1.3; holes.push([c - w / 2, c + w / 2, F.terr ? y0 + 0.05 : y0 + 0.9, y0 + 2.35]); }
+      for (let y = y0 + 0.14; y + 0.3 < y1 - 0.1; y += 0.465) {
+        const yb = Math.min(y + 0.42, y1 - 0.1); let iv = [[F.u[0], F.u[1]]];
+        for (const [a, b] of holes.filter((h) => h[2] - 0.12 < yb && h[3] + 0.26 > y).map((h) => [h[0] - 0.19, h[1] + 0.19])) { const nx = []; for (const [p, q] of iv) { if (b <= p || a >= q) nx.push([p, q]); else { if (a > p) nx.push([p, a]); if (b < q) nx.push([b, q]); } } iv = nx; }
+        for (const [p, q] of iv) if (q - p > 0.06) fb(F, p, q, y, yb, 0, 0.03, "plaster");
+      }
+      for (const [a, b, ya, yb] of holes) {
+        fb(F, a, b, ya, yb, -0.06, 0.005, "glassDark"); fb(F, a, b, yb - 0.62, yb - 0.58, 0.005, 0.03, "bronze"); fb(F, (a + b) / 2 - 0.02, (a + b) / 2 + 0.02, ya, yb, 0.005, 0.03, "bronze");
+        fb(F, a - 0.15, a, ya, yb, 0, 0.075); fb(F, b, b + 0.15, ya, yb, 0, 0.075); fb(F, a - 0.21, b + 0.21, yb, yb + 0.15, 0, 0.1); fb(F, a - 0.28, b + 0.28, yb + 0.15, yb + 0.21, 0, 0.16);
+        if (ya > y0 + 0.5) fb(F, a - 0.2, b + 0.2, ya - 0.09, ya - 0.02, 0, 0.13);
+      }
+      fb(F, F.u[0] - 0.1, F.u[1] + 0.1, y1 - 0.1, y1 + 0.15, 0, 0.07);
+      fb(F, F.u[0], F.u[1], y1 + 0.22, y1 + 0.85, -0.15, 0);
+      fb(F, F.u[0] - 0.16, F.u[1] + 0.16, y1 + 0.85, y1 + 0.93, 0, 0.16); fb(F, F.u[0] - 0.24, F.u[1] + 0.24, y1 + 0.93, y1 + 1.01, 0, 0.24); fb(F, F.u[0] - 0.3, F.u[1] + 0.3, y1 + 1.01, y1 + 1.08, 0, 0.3);
+    }
+    // terraces: tiled floor, pergola posts along the parapet, beams and slats over the strips, planters
+    box("stone2", -5.85, y0, -4.85, 11.7, 0.02, 0.01 + (FZ - 0.15) + 4.85 - (FZ - 0.15 - (FZ - 0.15)), "roof");
+    const PH = 2.55, gz = FZ - 0.4, nx0 = -5.6;
+    for (let x = -5.6; x <= 5.7; x += 2.8) { box("trim", x - 0.08, y0, gz - 0.08, 0.16, PH, 0.16, "roof"); }
+    for (let z = -4.6; z < gz - 1; z += 2.8) { box("trim", nx0 - 0.08, y0, z - 0.08, 0.16, PH, 0.16, "roof"); }
+    box("trim", -5.8, y0 + PH, gz - 0.07, 11.6, 0.22, 0.14, "roof"); box("trim", nx0 - 0.07, y0 + PH, -4.8, 0.14, 0.22, gz + 4.8, "roof");
+    for (let x = -5.7; x < 5.8; x += 0.3) box("trim", x - 0.022, y0 + PH + 0.2, vz1 - 0.05, 0.045, 0.18, gz - vz1 + 0.3, "roof");
+    for (let z = -4.8; z < vz1; z += 0.3) box("trim", nx0 - 0.15, y0 + PH + 0.2, z - 0.022, vx0 - nx0 + 0.2, 0.18, 0.045, "roof");
+    for (const [x, z] of [[-5.5, gz - 0.3], [5.4, gz - 0.3], [-5.5, -4.5]]) { box("plaster", x - 0.28, y0, z - 0.28, 0.56, 0.5, 0.56, "roof"); box("hedge", x - 0.24, y0 + 0.5, z - 0.24, 0.48, 0.35, 0.48, "roof"); }
+    for (const x of [-2.2, -1.2]) { at("white", rbox(0.7, 0.3, 1.9, 0.04), x, y0, vz1 + 1.05, Math.PI / 2, undefined, "roof"); }
+  }
   for (let x = -5.8; x <= 5.8; x += 0.5) box("trim", x, Y1 + H1 - 0.2, FZ, 0.08, 0.14, 5 - FZ, "upperSlabFront");
   // first-floor interior: bedroom (bed facing the garden), a partition, a desk
   box("plaster", -6, Y1, -0.5, 12, H1, 0.12);
