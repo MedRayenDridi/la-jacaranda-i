@@ -25,6 +25,7 @@ function tex(w, h, draw, rep) {
 function speckle(g, w, h, base, amp, n, r) { g.fillStyle = base; g.fillRect(0, 0, w, h); for (let i = 0; i < n; i++) { const v = (r() - 0.5) * amp; g.fillStyle = v > 0 ? `rgba(255,255,255,${v})` : `rgba(0,0,0,${-v})`; const s = 1 + r() * 2.5; g.fillRect(r() * w, r() * h, s, s); } }
 
 export function createVillaScene(canvas, opts = {}) {
+  const Q = new URLSearchParams(location.search);
   const r = rng(11);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
@@ -385,7 +386,7 @@ export function createVillaScene(canvas, opts = {}) {
   const GN = 26000, grass = new THREE.InstancedMesh(bladeGeo, grassMat, GN); const gm = new THREE.Matrix4(), gq = new THREE.Quaternion(), gc = new THREE.Color();
   const tot = lawnRects.reduce((a, q) => a + q[2] * q[3], 0);
   for (let i = 0; i < GN; i++) { let t = r() * tot, q = lawnRects[0]; for (const rr of lawnRects) { if (t < rr[2] * rr[3]) { q = rr; break; } t -= rr[2] * rr[3]; } const x = q[0] + r() * q[2], z = q[1] + r() * q[3]; gq.setFromEuler(new THREE.Euler((r() - 0.5) * 0.4, r() * 6.3, (r() - 0.5) * 0.4)); const sc = 0.7 + r() * 0.8; gm.compose(new THREE.Vector3(x, 0.04, z), gq, new THREE.Vector3(sc, sc * (0.8 + r() * 0.6), sc)); grass.setMatrixAt(i, gm); gc.setRGB(0.18 + r() * 0.08, 0.3 + r() * 0.12, 0.1 + r() * 0.05); grass.setColorAt(i, gc); }
-  grass.receiveShadow = true; scene.add(grass);
+  grass.receiveShadow = true; if (Q.get("grass") !== "0") scene.add(grass);
 
   // ——— merge
   const real = new Map(); const meshes = [];
@@ -450,8 +451,8 @@ export function createVillaScene(canvas, opts = {}) {
   // ——— post: a soft bloom on lamps, fire, pool light and the gold line
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const ao = new GTAOPass(scene, camera, 512, 512); ao.blendIntensity = 0.85; try { ao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.4, thickness: 1.2, scale: 1, samples: 8 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 4, rings: 2, samples: 8 }); } catch (e) {} composer.addPass(ao);
-  const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.35, 0.55, 1.0); composer.addPass(bloom);
+  const ao = new GTAOPass(scene, camera, 512, 512); ao.blendIntensity = 0.85; try { ao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.4, thickness: 1.2, scale: 1, samples: 8 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 4, rings: 2, samples: 8 }); } catch (e) {} composer.addPass(ao); ao.enabled = Q.get("ao") !== "0";
+  const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.35, 0.55, 1.0); composer.addPass(bloom); const bloomOK = Q.get("bloom") !== "0";
   composer.addPass(new OutputPass());
 
   // ——— looks along the scroll
@@ -554,7 +555,7 @@ export function createVillaScene(canvas, opts = {}) {
     M.fire.color.multiplyScalar(0.88 + 0.12 * Math.sin(t * 9.1) * Math.sin(t * 5.3 + 1));
     if (M.water.normalMap) { M.water.normalMap.offset.x = t * 0.02; M.water.normalMap.offset.y = t * 0.013; }
     stepPetals(dt, t);
-    bloom.strength = lerp(0.2, 0.6, clamp((lookOf(p) - 1) / 3)) * smooth(0.95, 1, sweep); bloom.enabled = sweep > 0.95;
+    bloom.strength = lerp(0.2, 0.6, clamp((lookOf(p) - 1) / 3)) * smooth(0.95, 1, sweep); bloom.enabled = bloomOK && sweep > 0.95;
     sky.position.copy(camera.position);
     composer.render();
   }
