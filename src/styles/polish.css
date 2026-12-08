@@ -346,3 +346,4 @@
 .btn.pri:hover::before{transform:translateX(120%)}
 .top .nav a{position:relative}
 @media(prefers-reduced-motion:reduce){.pg-in,.grid .card,.sumcards>div,.board .bloc,.dlg,.dlg .db>*{animation:none}.sumcards i em{animation:none}}
+.fm-video{object-fit:cover;pointer-events:none;background:#0b1420}

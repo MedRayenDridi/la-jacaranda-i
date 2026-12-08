@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createSeqPlayer } from "../three/seqPlayer.js";
+import { createVideoPlayer } from "../three/videoPlayer.js";
 import { isOpen } from "../three/viewer.js";
 import { asset } from "../lib/format.js";
 import Words from "./Words.jsx";
@@ -32,7 +33,7 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (t) => t * t * (3 - 2 * t);
 
 export default function JourneyFilm({ manifest, onFail, onUnits, onSite, available, from }) {
-  const root = useRef(null), cam = useRef(null), label = useRef(null), canvas = useRef(null), dark = useRef(null), haze = useRef(null), intro = useRef(null), outro = useRef(null), bar = useRef(null), hint = useRef(null), caps = useRef([]), count = useRef(null);
+  const root = useRef(null), vid = useRef(null), cam = useRef(null), label = useRef(null), canvas = useRef(null), dark = useRef(null), haze = useRef(null), intro = useRef(null), outro = useRef(null), bar = useRef(null), hint = useRef(null), caps = useRef([]), count = useRef(null);
   const [ready, setReady] = useState(false), [enter, setEnter] = useState(false);
   useEffect(() => { const t = setTimeout(() => setEnter(true), 120); return () => clearTimeout(t); }, []);
 
@@ -99,7 +100,8 @@ export default function JourneyFilm({ manifest, onFail, onUnits, onSite, availab
     raf = requestAnimationFrame(loop);
     const onResize = () => { dirty = true; scene && scene.resize(); };
     window.addEventListener("resize", onResize);
-    try { scene = createSeqPlayer(canvas.current, manifest, () => { if (alive) { dirty = true; setReady(true); } }); } catch (e) { onFail(); }
+    const onFirst = () => { if (alive) { dirty = true; setReady(true); } };
+    try { scene = manifest.hd ? createVideoPlayer(vid.current, manifest, onFirst, onFail) : createSeqPlayer(canvas.current, manifest, onFirst); } catch (e) { onFail(); }
     return () => { alive = false; cancelAnimationFrame(raf); window.removeEventListener("resize", onResize); window.removeEventListener("pointermove", onMouse); scene && scene.dispose(); };
   }, [manifest, onFail]);
 
@@ -108,7 +110,8 @@ export default function JourneyFilm({ manifest, onFail, onUnits, onSite, availab
       <div className="fm-stage">
         <div className="fm-cam" ref={cam}>
           <img className={"fm-poster" + (ready ? " off" : "")} src={asset("film/000.webp")} alt="" fetchpriority="high" />
-          <canvas ref={canvas} className={"fm-canvas" + (ready ? " on" : "")} aria-hidden="true" />
+          {manifest.hd ? <video ref={vid} className={"fm-canvas fm-video" + (ready ? " on" : "")} aria-hidden="true" muted playsInline disablePictureInPicture tabIndex={-1} />
+            : <canvas ref={canvas} className={"fm-canvas" + (ready ? " on" : "")} aria-hidden="true" />}
         </div>
         <div className="fm-haze" ref={haze} aria-hidden="true" />
         <div className="fm-grade" aria-hidden="true" />
