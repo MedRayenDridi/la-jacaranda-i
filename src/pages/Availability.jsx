@@ -18,7 +18,7 @@ export default function Availability({ units, status, onOpen }) {
   );
   return (
     <div className="wrap vw">
-      <div className="vh"><div><h2 className="h2">Les huit blocs</h2></div>
+      <div className="vh"><div><p className="lbl">Disponibilités / blocs A à H</p><h2 className="h2">Les huit blocs</h2></div>
         <div className="legend"><span className="s-dispo">Disponible</span><span className="s-reserve">Réservé</span><span className="s-vendu">Vendu</span><span className="lg-up">Étage d'un duplex</span><span className="lg-ph gestion-only">Plans manquants</span></div>
       </div>
       <div className="sumcards">

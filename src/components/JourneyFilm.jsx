@@ -22,12 +22,12 @@ const CUT = 0.012; // half-length of the dip to dark at each cut, in scroll prog
 
 // captions, placed by shot and position inside it
 const CAPS = [
-  { shot: 1, at: [0.04, 0.3], n: "01", tag: "L'arrivée", title: "Une rue plantée", text: "Palmiers dattiers et jacarandas en fleur le long des trottoirs, haies taillées devant chaque jardin." },
-  { shot: 1, at: [0.42, 0.66], n: "02", tag: "Les façades", title: "Pilastres et corniches", text: "Huit blocs blancs de deux étages, menuiseries bronze, entrées en arc." },
-  { shot: 1, at: [0.76, 0.97], n: "03", tag: "Le dernier niveau", title: "Les terrasses", text: "Au deuxième étage, les logements s'ouvrent sur des terrasses abritées par des pergolas." },
-  { shot: 2, at: [0.08, 0.92], n: "04", tag: "Duplex A0-1", title: "Côté piscine", text: "118 m² de jardin, la plage en bois et la piscine, de plain-pied avec le séjour." },
-  { shot: 3, at: [0.04, 0.3], n: "05", tag: "Duplex A0-1", title: "On entre", text: "Le séjour meublé pour l'exemple, pièces et murs à l'échelle des plans du promoteur." },
-  { shot: 3, at: [0.48, 0.95], n: "06", tag: "Duplex A0-1", title: "La cuisine", text: "Îlot central, plan de travail en marbre, ouverte sur la salle à manger." },
+  { shot: 1, at: [0.04, 0.3], n: "01", tag: "L'arrivée", title: "Une rue plantée", text: "Palmiers et jacarandas en fleur le long des trottoirs.", pos: "l" },
+  { shot: 1, at: [0.42, 0.66], n: "02", tag: "Les façades", title: "Pilastres et corniches", text: "Huit blocs blancs, menuiseries bronze, entrées en arc.", pos: "r" },
+  { shot: 1, at: [0.76, 0.97], n: "03", tag: "Le dernier niveau", title: "Les terrasses", text: "Au deuxième étage, sous les pergolas.", pos: "lt" },
+  { shot: 2, at: [0.08, 0.92], n: "04", tag: "Duplex A0-1", title: "Côté piscine", text: "118 m² de jardin, de plain-pied avec le séjour.", pos: "c" },
+  { shot: 3, at: [0.04, 0.3], n: "05", tag: "Duplex A0-1", title: "On entre", text: "Le séjour, meublé pour l'exemple, à l'échelle des plans.", pos: "r" },
+  { shot: 3, at: [0.48, 0.95], n: "06", tag: "Duplex A0-1", title: "La cuisine", text: "Îlot central, marbre, ouverte sur la salle à manger.", pos: "lt" },
 ];
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (t) => t * t * (3 - 2 * t);
@@ -119,22 +119,22 @@ export default function JourneyFilm({ manifest, onFail, onUnits, onSite, availab
 
         <div className="fm-ui">
           <div className={"fm-intro" + (enter ? " on" : "")} ref={intro}>
-            <p className="fm-kick">Chotrana 1, La Soukra</p>
-            <h1><Words start={1}>La Jacaranda I</Words></h1>
-            <p className="fm-lead">Huit blocs blancs sous les jacarandas. Des appartements du S+1 au S+3, des duplex avec jardin et piscine.</p>
+            <p className="fm-kick">Résidence — Chotrana 1, La Soukra</p>
+            <h1><Words start={1}>La Jacaranda</Words></h1>
+            <p className="fm-lead">Huit blocs blancs sous les jacarandas, du S+1 au duplex avec piscine.<br />Faites défiler pour entrer.</p>
             <div className="fm-cta"><button className="btn pri" onClick={onUnits}>Voir les logements</button><button className="btn ghost" onClick={onSite}>Maquette 3D libre</button></div>
           </div>
 
           {CAPS.map((c, k) => (
-            <div className="fm-cap" key={k} ref={(e) => (caps.current[k] = e)}>
-              <p className="fm-kick"><span className="n">{c.n}</span>{c.tag}</p>
+            <div className={"fm-cap p-" + (c.pos || "l")} key={k} ref={(e) => (caps.current[k] = e)}>
+              <p className="fm-kick">{c.n} / {c.tag}</p>
               <h2><Words>{c.title}</Words></h2>
               <p>{c.text}</p>
             </div>
           ))}
 
           <div className="fm-intro fm-outro" ref={outro}>
-            <p className="fm-kick">Le soir</p>
+            <p className="fm-kick">07 / Le soir</p>
             <h2><Words>Et le soir, les lumières s'allument.</Words></h2>
             <p className="fm-lead">{available} logements encore disponibles{from ? `, à partir de ${from}` : ""}. Plans, prix et visite 3D de chacun.</p>
             <div className="fm-cta"><button className="btn pri" onClick={onUnits}>Choisir mon logement</button><button className="btn ghost" onClick={onSite}>Explorer la maquette</button></div>

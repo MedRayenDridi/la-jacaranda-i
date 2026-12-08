@@ -23,7 +23,7 @@ export default function Units({ units, ext, status, store, gestion, filters, set
   const day = ext[1] || ext[0];
   return (
     <div className="wrap vw">
-      <div className="vh"><div><h2 className="h2">Les logements</h2></div><p>{units.length} logements répartis sur huit blocs. Prix indicatifs calculés sur la surface totale, jardin compris. Touchez un logement pour voir ses plans, le détail du prix et la visite 3D.</p></div>
+      <div className="vh"><div><p className="lbl">Catalogue / {units.length} logements</p><h2 className="h2">Les logements</h2></div><p>{units.length} logements répartis sur huit blocs. Prix indicatifs calculés sur la surface totale, jardin compris. Touchez un logement pour voir ses plans, le détail du prix et la visite 3D.</p></div>
       <div className="filters">
         <div className="q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg><input value={f.q} onChange={set("q")} type="search" placeholder="Code du logement, ex. A2-2" aria-label="Rechercher" /></div>
         <select value={f.bloc} onChange={set("bloc")} aria-label="Bloc"><option value="">Tous les blocs</option>{blocs.map((b) => <option key={b} value={b}>Bloc {b}</option>)}</select>
