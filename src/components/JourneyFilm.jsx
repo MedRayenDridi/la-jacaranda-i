@@ -8,12 +8,11 @@ import Words from "./Words.jsx";
 /* The arrival, edited like a short film from the Blender frames: only the strongest shots, joined by quick dips
    to dark. Scroll drives the playhead; it follows with a little inertia so it glides rather than jumps.
    seg: 0 site, 1 A0-1 (garden + interior), 2 evening — frame ranges are indices in that segment. */
-const LOOK = [ // scroll weight and aerial haze of each shot of the cut (frame ranges come from film/manifest.json)
-  { w: 0.13, haze: 0.8 }, // low over the residence, down to the street
-  { w: 0.3, haze: 0.2 }, // the planted street, the façades, the arched entrance, the terraces
-  { w: 0.16, haze: 0 }, // A0-1: the pool garden
-  { w: 0.23, haze: 0 }, // A0-1: living room, kitchen
-  { w: 0.15, haze: 0.6 }, // the evening
+const LOOK = [ // scroll weight of each shot; frame ranges come from film/manifest.json (dissolves are baked into the video)
+  { w: 0.4 }, // over the street, down to the façades and the terraces — afternoon
+  { w: 0.14 }, // A0-1: the pool garden — golden hour
+  { w: 0.27 }, // A0-1: living room, kitchen
+  { w: 0.19 }, // the residence at blue hour
 ];
 const STARTS = [];
 let TOTAL = 0;
@@ -22,18 +21,18 @@ const CUT = 0.012; // half-length of the dip to dark at each cut, in scroll prog
 
 // captions, placed by shot and position inside it
 const CAPS = [
-  { shot: 1, at: [0.04, 0.3], n: "01", tag: "L'arrivée", title: "Une rue plantée", text: "Palmiers et jacarandas en fleur le long des trottoirs.", pos: "l" },
-  { shot: 1, at: [0.42, 0.66], n: "02", tag: "Les façades", title: "Pilastres et corniches", text: "Huit blocs blancs, menuiseries bronze, entrées en arc.", pos: "r" },
-  { shot: 1, at: [0.76, 0.97], n: "03", tag: "Le dernier niveau", title: "Les terrasses", text: "Au deuxième étage, sous les pergolas.", pos: "lt" },
-  { shot: 2, at: [0.08, 0.92], n: "04", tag: "Duplex A0-1", title: "Côté piscine", text: "118 m² de jardin, de plain-pied avec le séjour.", pos: "c" },
-  { shot: 3, at: [0.04, 0.3], n: "05", tag: "Duplex A0-1", title: "On entre", text: "Le séjour, meublé pour l'exemple, à l'échelle des plans.", pos: "r" },
-  { shot: 3, at: [0.48, 0.95], n: "06", tag: "Duplex A0-1", title: "La cuisine", text: "Îlot central, marbre, ouverte sur la salle à manger.", pos: "lt" },
+  { shot: 0, at: [0.1, 0.36], n: "01", tag: "L'arrivée", title: "Une rue plantée", text: "Palmiers et jacarandas en fleur le long des trottoirs.", pos: "l" },
+  { shot: 0, at: [0.46, 0.7], n: "02", tag: "Les façades", title: "Pilastres et corniches", text: "Huit blocs blancs, menuiseries bronze, entrées en arc.", pos: "r" },
+  { shot: 0, at: [0.78, 0.97], n: "03", tag: "Le dernier niveau", title: "Les terrasses", text: "Au deuxième étage, sous les pergolas.", pos: "lt" },
+  { shot: 1, at: [0.1, 0.9], n: "04", tag: "Duplex A0-1", title: "Côté piscine", text: "118 m² de jardin, de plain-pied avec le séjour.", pos: "c" },
+  { shot: 2, at: [0.06, 0.32], n: "05", tag: "Duplex A0-1", title: "On entre", text: "Le séjour, meublé pour l'exemple, à l'échelle des plans.", pos: "r" },
+  { shot: 2, at: [0.5, 0.95], n: "06", tag: "Duplex A0-1", title: "La cuisine", text: "Îlot central, marbre, ouverte sur la salle à manger.", pos: "lt" },
 ];
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (t) => t * t * (3 - 2 * t);
 
 export default function JourneyFilm({ manifest, onFail, onUnits, onSite, available, from }) {
-  const root = useRef(null), vid = useRef(null), cam = useRef(null), label = useRef(null), canvas = useRef(null), dark = useRef(null), haze = useRef(null), intro = useRef(null), outro = useRef(null), bar = useRef(null), hint = useRef(null), caps = useRef([]), count = useRef(null);
+  const root = useRef(null), vid = useRef(null), cam = useRef(null), label = useRef(null), canvas = useRef(null), dark = useRef(null), intro = useRef(null), outro = useRef(null), bar = useRef(null), hint = useRef(null), caps = useRef([]), count = useRef(null);
   const [ready, setReady] = useState(false), [enter, setEnter] = useState(false);
   useEffect(() => { const t = setTimeout(() => setEnter(true), 120); return () => clearTimeout(t); }, []);
 
@@ -50,15 +49,12 @@ export default function JourneyFilm({ manifest, onFail, onUnits, onSite, availab
       return [i, clamp((x - STARTS[i]) / LOOK[i].w)];
     };
     const paint = (p) => {
-      const [i, t] = locate(p), s = LOOK[i], [fa, fb] = manifest.shots[i];
+      const [i, t] = locate(p), [fa, fb] = manifest.shots[i];
       if (scene) scene.draw(fa + (fb - fa) * t * 0.999);
       // dip to dark around each cut
       let d = 0;
-      for (let k = 1; k < LOOK.length; k++) d = Math.max(d, 1 - clamp(Math.abs(p - STARTS[k] / TOTAL) / CUT));
+      if (!manifest.xfade) for (let k = 1; k < LOOK.length; k++) d = Math.max(d, 1 - clamp(Math.abs(p - STARTS[k] / TOTAL) / CUT));
       if (dark.current) dark.current.style.opacity = ease(d) * 0.92;
-      // aerial haze, blended between shots
-      const nh = LOOK[Math.min(i + 1, LOOK.length - 1)].haze, hz = s.haze + (nh - s.haze) * ease(clamp((t - 0.85) / 0.15));
-      if (haze.current) haze.current.style.opacity = hz;
       // overlays
       const io = 1 - ease(clamp(p / 0.07));
       if (intro.current) { intro.current.style.opacity = io; intro.current.style.transform = `translateY(${-(1 - io) * 40}px)`; intro.current.style.visibility = io > 0.01 ? "visible" : "hidden"; }
@@ -78,7 +74,7 @@ export default function JourneyFilm({ manifest, onFail, onUnits, onSite, availab
         count.current.textContent = n ? `${n} / 06` : ""; if (label.current) label.current.textContent = title;
       }
       // slow push-in over each shot (a little faster on the aerial and the evening)
-      const z = 1.015 + (i === 0 || i === 4 ? 0.07 : 0.045) * ease(t);
+      const z = 1.01 + 0.025 * ease(t);
       const k = `${z.toFixed(4)}`;
       if (k !== kb && cam.current) { kb = k; cam.current.style.setProperty("--z", k); }
       if (bar.current) bar.current.style.transform = `scaleX(${p})`;
@@ -91,7 +87,7 @@ export default function JourneyFilm({ manifest, onFail, onUnits, onSite, availab
       target = progress();
       mx += (tx - mx) * (1 - Math.exp(-dt * 3)); my += (ty - my) * (1 - Math.exp(-dt * 3));
       if (cam.current && (Math.abs(tx - mx) > 0.001 || Math.abs(ty - my) > 0.001)) { cam.current.style.setProperty("--mx", (-mx * 10).toFixed(2) + "px"); cam.current.style.setProperty("--my", (-my * 7).toFixed(2) + "px"); }
-      const prev = cur; cur += (target - cur) * (1 - Math.exp(-dt * 7));
+      const prev = cur; cur += (target - cur) * (1 - Math.exp(-dt * 12));
       if (Math.abs(target - cur) < 0.00004) cur = target;
       const vis = root.current && root.current.getBoundingClientRect().bottom > 0;
       if ((cur !== prev || dirty) && vis) { paint(cur); dirty = false; }
@@ -113,7 +109,6 @@ export default function JourneyFilm({ manifest, onFail, onUnits, onSite, availab
           {manifest.hd ? <video ref={vid} className={"fm-canvas fm-video" + (ready ? " on" : "")} aria-hidden="true" muted playsInline disablePictureInPicture tabIndex={-1} />
             : <canvas ref={canvas} className={"fm-canvas" + (ready ? " on" : "")} aria-hidden="true" />}
         </div>
-        <div className="fm-haze" ref={haze} aria-hidden="true" />
         <div className="fm-grade" aria-hidden="true" />
         <div className="fm-dark" ref={dark} aria-hidden="true" />
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import JourneyFilm from "./JourneyFilm.jsx";
+import JourneyLive from "./JourneyLive.jsx";
 import { createJourneyScene, webglAvailable } from "../three/journeyScene.js";
 import { loadFilmManifest } from "../three/filmScene.js";
 import { isOpen } from "../three/viewer.js";
@@ -27,10 +28,13 @@ const ease = (t) => t * t * (3 - 2 * t);
 /* Prefers the film rendered in Blender (public/film); without it, draws the maquette live in WebGL;
    without WebGL either, falls back to the photo journey. */
 export default function Journey(props) {
-  const [mode, setMode] = useState(null); // null while checking, then { film } or "live"
-  useEffect(() => { loadFilmManifest().then((m) => setMode(m ? { film: m } : "live")); }, []);
+  // first choice: the light live scene made for this sequence; then the rendered film; then the old live model
+  const [mode, setMode] = useState(() => (webglAvailable() ? "street" : null));
+  useEffect(() => { if (mode === null) loadFilmManifest().then((m) => setMode(m ? { film: m } : "live")); }, [mode]);
+  const failStreet = useCallback(() => setMode(null), []);
   const fail = useCallback(() => setMode("live"), []);
-  if (!mode) return <section className="fm" style={{ height: "100vh", background: "#0b1420" }} />;
+  if (mode === "street") return <JourneyLive {...props} onFail={failStreet} />;
+  if (!mode) return <section className="fm" style={{ height: "100vh", background: "#151515" }} />;
   if (mode.film) return <JourneyFilm {...props} manifest={mode.film} onFail={fail} />;
   return <Journey3D {...props} />;
 }
