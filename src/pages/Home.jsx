@@ -66,7 +66,7 @@ export default function Home({ units, ext, status, onType, onSite, onReal, onIma
       </div></section>
 
       <section className="sec"><div className="wrap split">
-        <figure className="ph rv rimg" data-par="0.08"><span className="pimg"><img src={asset("img/ext/ext2.jpg")} alt="Angle d'un bloc de la résidence" loading="lazy" /></span><figcaption><span>Angle d'un bloc, côté rue</span><span>Image de synthèse</span></figcaption></figure>
+        <figure className="ph rv rimg" data-par="0.08"><span className="pimg"><img src={asset("img/ext/ext2.jpg")} alt="Angle d'un bloc de la résidence" loading="lazy" decoding="async" /></span><figcaption><span>Angle d'un bloc, côté rue</span><span>Image de synthèse</span></figcaption></figure>
         <div className="rv">
           <div className="idx">(04) <span>L'architecture</span></div>
           <h2 className="h2"><Words>Le classique, <em>à taille humaine.</em></Words></h2>
@@ -82,7 +82,7 @@ export default function Home({ units, ext, status, onType, onSite, onReal, onIma
           <p>La maquette 3D de toute la résidence : les huit blocs, les rues, le parc, de jour comme de nuit. Et un duplex meublé à visiter pièce par pièce, à hauteur d'yeux.</p>
           <div className="cta"><button className="btn pri" onClick={onSite}>Ouvrir la maquette 3D</button><button className="btn" onClick={() => onReal("A0-1")}>Visiter le duplex A0-1</button></div>
         </div>
-        <figure className="shot rv rimg" data-par="0.06"><span className="pimg"><img src={asset("img/ext/ext3.jpg")} alt="La rue de la résidence le soir" loading="lazy" /></span><span className="tag">Le soir, rue intérieure</span></figure>
+        <figure className="shot rv rimg" data-par="0.06"><span className="pimg"><img src={asset("img/ext/ext3.jpg")} alt="La rue de la résidence le soir" loading="lazy" decoding="async" /></span><span className="tag">Le soir, rue intérieure</span></figure>
       </div></section>
 
       <section className="sec"><div className="wrap">
@@ -90,7 +90,7 @@ export default function Home({ units, ext, status, onType, onSite, onReal, onIma
         <div className="gal rv">
           {GALLERY.filter(([i]) => ext[i]).map(([i, c, cap]) => (
             <button key={i} className={c + " rimg"} data-par="0.05" onClick={() => onImage(asset("img/ext/" + ext[i].src), cap)} aria-label={"Agrandir : " + cap}>
-              <img src={asset("img/ext/" + ext[i].src)} alt={cap} loading="lazy" />
+              <img src={asset("img/ext/" + ext[i].src)} alt={cap} loading="lazy" decoding="async" />
               <span className="gcap">{cap}<i aria-hidden="true">↗</i></span>
             </button>
           ))}
