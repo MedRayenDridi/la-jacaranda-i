@@ -474,6 +474,8 @@ export function createVillaScene(canvas, opts = {}) {
     composer.render();
   }
   const draw = (p) => frame(p);
-  setClay(true); setLook(0);
+  // compile every shader up front so the switch from maquette to real scene never stutters
+  setClay(false); setLook(3); try { renderer.compile(scene, camera); } catch (e) {}
+  setClay(true); setLook(0); try { renderer.compile(scene, camera); } catch (e) {}
   return { draw, animates: true, resize, isClay: () => clayOn, dispose() { renderer.dispose(); scene.traverse((o) => o.geometry && o.geometry.dispose()); } };
 }
