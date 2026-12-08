@@ -602,7 +602,12 @@ export function createVillaScene(canvas, opts = {}) {
     { const nr = f > 0 ? lerp(0.05, 4, smooth(0.08, 0.45, f)) : 0.05; if (Math.abs(camera.near - nr) > 1e-4) { camera.near = nr; camera.updateProjectionMatrix(); } }
     if (f > 0) {
       const e = easeIO(f); camera.position.copy(fcp.getPoint(e)); look.copy(fct.getPoint(e));
-      if (camera.aspect < 1) camera.position.sub(look).multiplyScalar(1 + 0.45 * e).add(look); // portrait: stand further back
+      if (camera.aspect < 1) { // portrait: stand further back and lift the residence into the top half, above the card
+        const back = new THREE.Vector3(71, 0, 64).multiplyScalar(smooth(0.5, 1, f)); camera.position.add(back); look.add(back);
+        camera.position.sub(look).multiplyScalar(1 + 0.22 * e).add(look);
+        const d = look.clone().sub(camera.position), right = new THREE.Vector3().crossVectors(d, new THREE.Vector3(0, 1, 0)).normalize(), up = new THREE.Vector3().crossVectors(right, d).normalize();
+        const sh = up.multiplyScalar(-0.15 * d.length() * smooth(0.5, 1, f)); camera.position.add(sh); look.add(sh);
+      }
     }
     // a slow breathing drift so the frame is never frozen
     camera.position.x += Math.sin(t * 0.31) * 0.06; camera.position.y += Math.sin(t * 0.43) * 0.035; look.x += Math.sin(t * 0.27 + 1) * 0.05;

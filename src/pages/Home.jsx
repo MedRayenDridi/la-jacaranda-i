@@ -16,14 +16,18 @@ const FEATURES = [
 ];
 const GALLERY = [[0, "w", "La façade sur rue, d'un bout à l'autre du bloc"], [1, "h", "L'angle d'un bloc et sa terrasse"], [4, "h", "Façade côté rue"], [3, "t", "La rue intérieure, en journée"], [2, "t", "La même rue, le soir"]];
 
-export default function Home({ units, ext, status, onType, onSite, onReal, onImage, onUnit }) {
+export default function Home({ units, ext, status, onType, onSite, onReal, onImage, onUnit, onBloc }) {
   const ok = units.filter((u) => status(u) === "dispo");
   const from = units.length ? Math.min(...(ok.length ? ok : units).map(price)) : 0;
+  // per-bloc summary for the labels over the residence at the end of the journey
+  const blocs = {};
+  for (const u of units) { const b = (blocs[u.bloc] = blocs[u.bloc] || { total: 0, ok: 0, types: new Set(), from: 0 }); b.total++; if (status(u) === "dispo") { b.ok++; b.types.add(u.type); b.from = b.from ? Math.min(b.from, price(u)) : price(u); } }
+  for (const b of Object.values(blocs)) { const ts = TYPES.filter((t) => b.types.has(t)); b.range = ts.length ? (ts.length > 1 ? short(ts[0]) + " à " + short(ts[ts.length - 1]) : short(ts[0])) : ""; b.fromTxt = b.from ? dt(b.from) : ""; delete b.types; }
   useReveal([units.length]);
   useMotion([units.length, ext.length]);
   return (
     <>
-      <Journey onUnits={() => go("logements")} onSite={onSite} onReal={onReal} onUnit={onUnit} hero={units.find((u) => u.id === "A0-1")} heroOk={(u) => status(u) === "dispo"} available={ok.length} from={from ? dt(from) : ""} />
+      <Journey onUnits={() => go("logements")} onSite={onSite} onReal={onReal} onUnit={onUnit} hero={units.find((u) => u.id === "A0-1")} heroOk={(u) => status(u) === "dispo"} available={ok.length} from={from ? dt(from) : ""} blocs={blocs} onBloc={onBloc} />
 
       <section className="sec"><div className="wrap">
         <div className="statement">

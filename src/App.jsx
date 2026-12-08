@@ -73,7 +73,7 @@ export default function App() {
     <>
       <Header view={view} gestion={gestion} setGestion={setGestion} missingCount={missingCount} sync={sync} />
       <main key={view} className={(view === "accueil" ? "" : "page ") + "pg-in"}>
-        {view === "accueil" && <Home units={units} ext={ext} status={status} onType={showType} onSite={openSite} onReal={realUnit} onImage={onImage} onUnit={setOpenId} />}
+        {view === "accueil" && <Home units={units} ext={ext} status={status} onType={showType} onSite={openSite} onReal={realUnit} onImage={onImage} onUnit={setOpenId} onBloc={(b) => { setFilters({ ...NO_FILTER, bloc: b }); go("logements"); }} />}
         {view === "logements" && <Units units={units} ext={ext} status={status} store={records} gestion={gestion} filters={filters} setFilters={setFilters} onOpen={setOpenId} />}
         {view === "blocs" && <Availability units={units} status={status} onOpen={setOpenId} />}
         {view === "manquantes" && gestion && <Missing units={units} onOpen={setOpenId} />}

@@ -14,7 +14,7 @@ const CAPS = [
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (t) => t * t * (3 - 2 * t);
 
-export default function JourneyLive({ onFail, onUnits, onSite, onReal, onUnit, hero, heroOk, available, from }) {
+export default function JourneyLive({ onFail, onUnits, onSite, onReal, onUnit, hero, heroOk, available, from, blocs = {}, onBloc }) {
   const root = useRef(null), paper = useRef(null), canvas = useRef(null), label = useRef(null), intro = useRef(null), outro = useRef(null), bar = useRef(null), hint = useRef(null), caps = useRef([]), count = useRef(null), resCard = useRef(null), labs = useRef(null);
   const [ready, setReady] = useState(false), [enter, setEnter] = useState(false);
   useEffect(() => { const t = setTimeout(() => setEnter(true), 120); return () => clearTimeout(t); }, []);
@@ -76,8 +76,12 @@ export default function JourneyLive({ onFail, onUnits, onSite, onReal, onUnit, h
         <canvas ref={canvas} className={"fm-canvas" + (ready ? " on" : "")} aria-hidden="true" />
         <div className="fm-grade" aria-hidden="true" />
         <div className="fm-labels" ref={labs} aria-hidden="true">
-          {["A", "B", "C", "D", "E", "F", "G", "H"].map((b) => <span className="fm-lab" data-id={b} key={b}><span className="in"><b>{b}</b><small>Bloc</small></span></span>)}
-          <span className="fm-lab fm-pin" data-id="A0-1"><span className="in"><b>A0-1</b><small>le duplex visité</small></span></span>
+          {["A", "B", "C", "D", "E", "F", "G", "H"].map((b) => { const B = blocs[b] || {}; return (
+            <span className="fm-lab" data-id={b} key={b}><button className="in" tabIndex={-1} onClick={() => (onBloc ? onBloc(b) : onUnits())} aria-label={`Bloc ${b} : ${B.ok ?? ""} logements disponibles`}>
+              <b>{b}{B.total ? <em className={B.ok ? "ok" : "no"}>{B.ok}</em> : null}</b><small>Bloc</small>
+              <span className="tip"><strong>Bloc {b}</strong><span>{B.ok ?? 0} / {B.total ?? 0} disponibles</span>{B.range && <span>{B.range}</span>}{B.fromTxt && <span>dès {B.fromTxt}</span>}<i>Voir les logements</i></span>
+            </button></span>); })}
+          <span className="fm-lab fm-pin" data-id="A0-1"><button className="in" tabIndex={-1} onClick={() => (hero && onUnit ? onUnit(hero.id) : onUnits())}><b>A0-1</b><small>le duplex visité</small></button></span>
         </div>
         <div className="fm-ui">
           <div className={"fm-intro" + (enter ? " on" : "")} ref={intro}>
