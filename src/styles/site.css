@@ -581,3 +581,7 @@ td:first-child{font-weight:400}
 .fm-intro::before{content:"";position:absolute;left:50%;top:50%;width:min(1100px,100vw);height:150%;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(10,10,10,.42),rgba(10,10,10,0));z-index:-1;pointer-events:none}
 .tri .h2,.split .h2{font-size:clamp(36px,4.2vw,64px)}
 .tri{grid-template-columns:minmax(0,1.1fr) minmax(0,1.3fr)}
+/* centred nav that never clips its first link when space runs short */
+.nav{justify-content:flex-start;gap:28px}
+.nav>a:first-child{margin-left:auto}.nav>a:last-child{margin-right:auto}
+@media(max-width:1200px){.brand span{display:none}.nav{gap:20px}}
