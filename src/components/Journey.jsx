@@ -102,7 +102,7 @@ function Journey3D({ onUnits, onSite, available, from }) {
 
           <div className="jr3-intro paper" ref={intro}>
             <div className="eyebrow"><span>N° 01</span> Chotrana 1 — La Soukra</div>
-            <h1>La Jacaranda I</h1>
+            <h1>Jacaranda 1</h1>
             <p className="sub">une résidence sous les jacarandas</p>
             <p>Huit blocs de deux étages, des appartements du S+1 au S+3 et des duplex avec jardin privé, dans un quartier de villas au nord de Tunis.</p>
             <div className="cta"><button className="btn pri" onClick={onUnits}>Voir les logements</button><button className="btn" onClick={onSite}>Maquette libre</button></div>

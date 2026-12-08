@@ -241,7 +241,7 @@ function facadeTex(cols){
   const t=new T.CanvasTexture(cv);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t;
 }
 async function openSite(){
-  v3ui("Résidence La Jacaranda I en 3D","Maquette d'après les perspectives du promoteur · disposition indicative",[["sv:corner","Angle",true],["sv:street","Rue"],["sv:facade","Façade"],["sv:park","Le parc"],["sv:air","Vue aérienne"],["dn",'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span>Nuit</span>']],"Glissez pour tourner · touchez un bloc pour voir ses logements");
+  v3ui("Résidence Jacaranda 1 en 3D","Maquette d'après les perspectives du promoteur · disposition indicative",[["sv:corner","Angle",true],["sv:street","Rue"],["sv:facade","Façade"],["sv:park","Le parc"],["sv:air","Vue aérienne"],["dn",'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span>Nuit</span>']],"Glissez pour tourner · touchez un bloc pour voir ses logements");
   $("#v3load").style.display="grid";$("#v3load").textContent="Construction de la résidence…";
   try{await load3()}catch(e){$("#v3load").textContent="La 3D n'a pas pu se charger. Vérifiez la connexion internet.";return}
   v3init();v3clear();const T=THREE,s=V.scene;

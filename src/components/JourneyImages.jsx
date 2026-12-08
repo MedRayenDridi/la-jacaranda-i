@@ -98,7 +98,7 @@ export default function Journey({ onUnits, onSite, available, from }) {
       <div className="jr-stage">
         {TRACKS.map((t, i) => (
           <div className="jr-scene" key={t.src} ref={(e) => (scenes.current[i] = e)} style={{ opacity: i === 0 ? 1 : 0 }}>
-            <img ref={(e) => (imgs.current[i] = e)} src={asset(t.src)} alt={i === 0 ? "Rue de la résidence La Jacaranda I, plantée de jacarandas" : ""} decoding="async" fetchpriority={i === 0 ? "high" : "auto"} />
+            <img ref={(e) => (imgs.current[i] = e)} src={asset(t.src)} alt={i === 0 ? "Rue de la résidence Jacaranda 1, plantée de jacarandas" : ""} decoding="async" fetchpriority={i === 0 ? "high" : "auto"} />
           </div>
         ))}
         <div className="jr-shade" /><div className="jr-vig" />
@@ -107,7 +107,7 @@ export default function Journey({ onUnits, onSite, available, from }) {
           <div className="jr-hero" ref={hero} style={{ opacity: 1 }}>
             <div className="loc">Chotrana 1 · La Soukra</div>
             <h1>L'élégance<i>au quotidien.</i></h1>
-            <p>Résidence La Jacaranda I : appartements du S+1 au S+3 et duplex avec jardin privé, dans un quartier de villas au nord de Tunis.</p>
+            <p>Résidence Jacaranda 1 : appartements du S+1 au S+3 et duplex avec jardin privé, dans un quartier de villas au nord de Tunis.</p>
             <div className="cta"><button className="btn pri" onClick={onUnits}>Voir les logements</button><button className="btn light" onClick={onSite}>Maquette 3D</button></div>
           </div>
           {CHAPTERS.map((c, i) => c.title && (
@@ -116,7 +116,7 @@ export default function Journey({ onUnits, onSite, available, from }) {
             </div>
           ))}
           <div className="jr-hero" ref={outro} style={{ opacity: 0, visibility: "hidden" }}>
-            <div className="loc">La Jacaranda I</div>
+            <div className="loc">Jacaranda 1</div>
             <h1>Vivre sous<i>les jacarandas.</i></h1>
             <p>{available} logements encore disponibles{from ? `, à partir de ${from}` : ""}. Plans, prix et visite 3D de chaque logement.</p>
             <div className="cta"><button className="btn pri" onClick={onUnits}>Choisir mon logement</button><button className="btn light" onClick={onSite}>Visiter en 3D</button></div>

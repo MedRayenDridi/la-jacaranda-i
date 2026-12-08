@@ -3,7 +3,7 @@ export default function Footer({ demo }) {
   return (
     <footer className="foot"><div className="wrap">
       <div>
-        <b>La Jacaranda <em>I</em></b>
+        <b>Jacaranda 1</b>
         Résidence à Chotrana 1, La Soukra, Ariana.
         <small>Promoteur : Société de Promotion Immobilière L'Archipel. Images de synthèse et prix indicatifs, non contractuels.</small>
         {demo && <small>Version de démonstration : les statuts modifiés restent dans ce navigateur.</small>}
@@ -16,7 +16,7 @@ export default function Footer({ demo }) {
         <h4>Bureau de vente</h4>
         Sur le chantier, à Chotrana 1.<br />Venez voir l'avancement des travaux.
       </div>
-      <div className="base"><span>© {year} La Jacaranda I</span><span>Modèles 3D : Wayfair, DGG, Khronos Group · CC BY 4.0 / CC0</span></div>
+      <div className="base"><span>© {year} Jacaranda 1</span><span>Modèles 3D : Wayfair, DGG, Khronos Group · CC BY 4.0 / CC0</span></div>
     </div></footer>
   );
 }

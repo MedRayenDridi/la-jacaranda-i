@@ -1,4 +1,4 @@
-// Pricing rules and labels for La Jacaranda I (source: L'Archipel price list and surface table)
+// Pricing rules and labels for Jacaranda 1 (source: L'Archipel price list and surface table)
 export const RATES = { "S+1": 4300, "S+2": 4200, "DU S+2": 4150, "S+3": 4100, "DU S+3": 4000 };
 export const GARDEN = 1500;
 export const PARK = 25000;

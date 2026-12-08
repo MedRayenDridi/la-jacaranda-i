@@ -1,4 +1,4 @@
-/* La Jacaranda I — street-scene model of the whole residence (three.js r147).
+/* Jacaranda 1 — street-scene model of the whole residence (three.js r147).
    Two rows of classical white buildings facing each other across a central street, traced from the
    promoter's renders. Geometry is merged by material for speed. window.SITE3D.build(THREE, scene, info). */
 (function () {

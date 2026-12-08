@@ -120,7 +120,7 @@ export default function JourneyFilm({ manifest, onFail, onUnits, onSite, availab
         <div className="fm-ui">
           <div className={"fm-intro" + (enter ? " on" : "")} ref={intro}>
             <p className="fm-kick">Résidence — Chotrana 1, La Soukra</p>
-            <h1><Words start={1}>La Jacaranda</Words></h1>
+            <h1><Words start={1}>Jacaranda 1</Words></h1>
             <p className="fm-lead">Huit blocs blancs sous les jacarandas, du S+1 au duplex avec piscine.<br />Faites défiler pour entrer.</p>
             <div className="fm-cta"><button className="btn pri" onClick={onUnits}>Voir les logements</button><button className="btn ghost" onClick={onSite}>Maquette 3D libre</button></div>
           </div>

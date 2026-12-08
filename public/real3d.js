@@ -1,4 +1,4 @@
-/* Furnished 3D house builder for La Jacaranda I (three.js r147, classic scripts).
+/* Furnished 3D house builder for Jacaranda 1 (three.js r147, classic scripts).
    Reads a hand-traced model (real/<id>.json) and builds a furnished scene:
    real glTF furniture where available (models/*.glb, CC0 / CC-BY 4.0, see credits), soft procedural
    upholstery elsewhere, PBR materials, curtains, contact shadows.  window.REAL3D.build() is async. */

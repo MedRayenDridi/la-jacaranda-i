@@ -20,7 +20,7 @@ export default function Header({ view, gestion, setGestion, missingCount, sync }
   return (
     <>
     <header className={"top" + (solid ? "" : " over")}><div className="wrap">
-      <a className="brand" href="#accueil"><b>La Jacaranda <em>I</em></b><span>Chotrana 1, La Soukra</span></a>
+      <a className="brand" href="#accueil"><b>Jacaranda 1</b><span>Chotrana 1, La Soukra</span></a>
       <nav className="nav" aria-label="Sections">
         {link("accueil", "La résidence")}
         {link("logements", "Les logements")}

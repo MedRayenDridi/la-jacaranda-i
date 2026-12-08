@@ -30,7 +30,7 @@ export default function UnitDialog({ unit: u, ext, status, record, gestion, stor
     finally { setBusy(false); }
   }
   const sheet = () => {
-    const l = ["Résidence La Jacaranda I – Chotrana 1", `${typeName(u.type)} ${u.id} (Bloc ${u.bloc}, ${LV[u.floor]}${isDu(u) ? " + 1er étage" : ""})`, `Surface totale : ${m2(u.surf)} m²`];
+    const l = ["Résidence Jacaranda 1 – Chotrana 1", `${typeName(u.type)} ${u.id} (Bloc ${u.bloc}, ${LV[u.floor]}${isDu(u) ? " + 1er étage" : ""})`, `Surface totale : ${m2(u.surf)} m²`];
     if (u.garden) l.push(`Jardin privé : ${m2(u.garden)} m²`);
     l.push(`Prix : ${dt(price(u))}`);
     if (park) l.push(`+ ${park} parking sous-sol : ${dt(park * PARK)} → total ${dt(total)}`);
@@ -63,7 +63,7 @@ export default function UnitDialog({ unit: u, ext, status, record, gestion, stor
                 ))}</div>
               </>
             ) : gestion ? <div className="miss dmiss">Plans manquants pour {u.id}<br /><small>À ajouter dans Bloc {u.bloc} › {u.floor}</small></div>
-              : <div className="dmiss"><img src={asset("img/ext/" + day.src)} alt="Résidence La Jacaranda I" /><span className="soon">Plan détaillé sur demande</span></div>}
+              : <div className="dmiss"><img src={asset("img/ext/" + day.src)} alt="Résidence Jacaranda 1" /><span className="soon">Plan détaillé sur demande</span></div>}
           </div>
           <div>
             <dl>
