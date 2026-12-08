@@ -37,3 +37,54 @@
 .v3 .tr-bar i{position:absolute;left:0;right:0;top:8px;height:4px;border-radius:4px;background:#fff;transform-origin:0 0;transform:scaleX(0)}
 .v3 .tr-bar em{position:absolute;top:6px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#aec4f5;box-shadow:0 0 0 2px rgba(12,18,28,.7)}
 @media(max-width:700px){.v3 .tr-name{min-width:0;flex:1}.v3 .tr-bar{display:none}.v3 .tr-rooms{justify-content:flex-start;flex-wrap:nowrap}.v3 .tour{bottom:50px}}
+
+/* ——— viewer chrome, in the site's style: light uppercase titles, mono controls, glass panels ——— */
+.v3{background:#e3e7ea;font-family:var(--sans)}
+.v3 .bar{padding:16px 20px;background:linear-gradient(rgba(10,10,10,.42),rgba(10,10,10,0));align-items:flex-start}
+.v3 h3{font:300 clamp(22px,2.2vw,32px)/1 var(--serif);text-transform:uppercase;letter-spacing:-.03em;color:#fff}
+.v3 .sub{font:400 10.5px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.78);margin-top:8px}
+.v3 .grp{gap:4px;padding:4px;border-radius:2px;background:rgba(15,15,15,.32);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.v3 .tg{height:34px;padding:0 13px;border-radius:0;border:0;background:transparent;color:rgba(255,255,255,.86);font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.07em;backdrop-filter:none;transition:background .2s,color .2s}
+.v3 .tg:hover{background:rgba(255,255,255,.12);color:#fff}
+.v3 .tg[aria-pressed=true]{background:#fff;color:#111}
+.v3 .tg[data-m=dn]{margin-left:6px;border:0}
+.v3 .tg[data-m=dn][aria-pressed=true]{background:#1d2238;color:#ffe2b0}
+.v3 .x{width:42px;height:42px;border-radius:0;background:rgba(15,15,15,.32);border:0;color:#fff;backdrop-filter:blur(14px)}
+.v3 .hint{bottom:20px;border-radius:0;background:rgba(15,15,15,.45);backdrop-filter:blur(12px);font:400 10.5px var(--mono);text-transform:uppercase;letter-spacing:.07em;padding:9px 14px}
+.v3 .load{font:400 12px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:#333}
+/* bloc labels: small pins with a leader line */
+#v3labs{position:absolute;inset:0;pointer-events:none}
+.v3 .lab{pointer-events:auto;cursor:pointer;border:0;border-radius:0;padding:6px 10px 7px;background:rgba(255,255,255,.86);backdrop-filter:blur(10px);color:#111;text-align:left;transform:translate(-50%,calc(-100% - 22px));transition:background .2s,color .2s,transform .3s cubic-bezier(.16,.84,.24,1)}
+.v3 .lab::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:22px;background:rgba(255,255,255,.9)}
+.v3 .lab::before{content:"";position:absolute;left:calc(50% - 3px);top:calc(100% + 19px);width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(0,0,0,.15)}
+.v3 .lab b{display:block;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.08em}
+.v3 .lab small{display:flex;align-items:center;gap:6px;margin-top:3px;font:400 10px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:#555}
+.v3 .lab small i{width:6px;height:6px;border-radius:50%;background:#3d8a56}
+.v3 .lab.hot{background:#111;color:#fff;transform:translate(-50%,calc(-100% - 28px))}.v3 .lab.hot small{color:rgba(255,255,255,.7)}
+/* bloc card */
+.v3card{position:absolute;left:20px;bottom:20px;width:min(320px,calc(100vw - 40px));padding:20px 22px 22px;background:rgba(250,249,246,.92);backdrop-filter:blur(14px);color:#111;opacity:0;transform:translateY(14px);pointer-events:none;transition:opacity .35s ease,transform .45s cubic-bezier(.16,.84,.24,1)}
+.v3card.on{opacity:1;transform:none;pointer-events:auto}
+.v3card .k{font:400 10.5px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:#777;margin:0}
+.v3card h4{margin:8px 0 0;font:300 40px/.95 var(--serif);text-transform:uppercase;letter-spacing:-.04em}
+.v3card dl{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;margin:16px 0 0}
+.v3card dl>div{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #ddd}
+.v3card dt{font:400 10.5px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:#777;padding:0;border:0}
+.v3card dd{margin:0;font-weight:500;padding:0;border:0}
+.v3card .ty{font:400 10.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:#555;margin:12px 0 0;line-height:1.6}
+.v3card .a{display:flex;gap:10px;margin-top:16px}
+.v3card button{height:40px;padding:0 16px;border:1px solid #111;background:transparent;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.07em;cursor:pointer}
+.v3card .go{background:#111;color:#fff}.v3card .go:hover{background:#000}
+.v3card .no:hover{background:#111;color:#fff}
+/* mini-map of the ground plan */
+.v3map{position:absolute;right:20px;bottom:20px;width:116px;padding:10px 8px 8px;background:rgba(250,249,246,.86);backdrop-filter:blur(12px)}
+.v3map:empty{display:none}
+.v3map svg{display:block;width:100%;height:auto;overflow:visible}
+.v3map text{font:500 6.5px var(--mono);fill:#777;letter-spacing:.08em}
+.v3map .mm-t{font-size:7px;fill:#111;pointer-events:none}
+.mm-lot{fill:#cfd8bf;stroke:#999;stroke-width:.6}
+.mm-court{fill:#bcc9a7}
+.mm-b{fill:#f6f4ef;stroke:#9a958c;stroke-width:.5;cursor:pointer;transition:fill .2s}
+.mm-b:hover,.mm-b.hot{fill:#ddd6f0}.mm-b.on{fill:#7b63c8}
+.mm-cone{fill:rgba(17,17,17,.18)}.mm-dot{fill:#111}
+.v3.walk .v3map,.v3.touring .v3map{display:none}
+@media(max-width:700px){.v3map{width:84px;right:12px;bottom:70px}.v3card{left:12px;bottom:70px}.v3 .bar{padding:12px}.v3 .grp{overflow-x:auto;flex-wrap:nowrap;max-width:calc(100vw - 80px)}}

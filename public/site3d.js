@@ -519,11 +519,11 @@
     const fallbackCars = () => cars.forEach((k, i) => { const m = car(k.c, i % 3 === 2); m.position.set(k.x, 0, k.z); m.rotation.y = k.r; scene.add(m); });
     // one invisible box per bloc for picking: west column A D E H (north to south), east column B C F G
     const BLOCS = [["A", -1, -103, -60], ["D", -1, -60, -17], ["E", -1, -17, 40], ["H", -1, 40, 103], ["B", 1, -103, -60], ["C", 1, -60, -17], ["F", 1, -17, 40], ["G", 1, 40, 103]];
-    BLOCS.forEach(([b, sx, z0, z1]) => { const x0 = sx < 0 ? -OX - .6 : IX - 1, x1 = sx < 0 ? -IX + 1 : OX + .6; const corner = z0 === -103 || z1 === 103; const mat = new T.MeshBasicMaterial({ color: 0x7a55c0, transparent: true, opacity: 0, depthWrite: false }); const meshes = [];
-      const add = (ax0, ax1, az0, az1) => { const hb = new T.Mesh(new T.BoxGeometry(ax1 - ax0, H3 + 1.6, az1 - az0), mat); hb.position.set((ax0 + ax1) / 2, (H3 + 1.6) / 2, (az0 + az1) / 2); hb.userData.bloc = b; scene.add(hb); meshes.push(hb); };
+    BLOCS.forEach(([b, sx, z0, z1]) => { const x0 = sx < 0 ? -OX - .6 : IX - 1, x1 = sx < 0 ? -IX + 1 : OX + .6; const corner = z0 === -103 || z1 === 103; const mat = new T.MeshBasicMaterial({ color: 0x7a55c0, transparent: true, opacity: 0, depthWrite: false }); const meshes = [], rects = [];
+      const add = (ax0, ax1, az0, az1) => { rects.push([ax0, ax1, az0, az1]); const hb = new T.Mesh(new T.BoxGeometry(ax1 - ax0, H3 + 1.6, az1 - az0), mat); hb.position.set((ax0 + ax1) / 2, (H3 + 1.6) / 2, (az0 + az1) / 2); hb.userData.bloc = b; scene.add(hb); meshes.push(hb); };
       add(x0, x1, z0, z1); if (corner) add(sx < 0 ? -IX : 0, sx < 0 ? 0 : IX, z0 < 0 ? -OZ - .6 : IZ, z0 < 0 ? -IZ : OZ + .6);
-      hits.push({ b, meshes, pos: new T.Vector3((x0 + x1) / 2, H3 + 3.2, (z0 + z1) / 2) }); });
-    return { hits, L, cars, fallbackCars, skyTexture: SKY.day, setNight(n) { SKY.set(n); NK.set(n); },
+      hits.push({ b, meshes, rects, side: sx, pos: new T.Vector3((x0 + x1) / 2, H3 + 3.2, (z0 + z1) / 2) }); });
+    return { hits, L, cars, plan: { lot: [WX0, WX1, WZ0, WZ1], ring: [OX, OZ, IX, IZ] }, fallbackCars, skyTexture: SKY.day, setNight(n) { SKY.set(n); NK.set(n); },
       views: { street: [[-24, 1.7, WZ0 - 6], [-6, 5, -OZ]], corner: [[WX0 - 8, 2.4, WZ0 - 9], [-30, 5, -95]], air: [[-115, 95, -150], [0, 0, -5]], park: [[0, 7.5, -71], [0, 1.5, -12]], facade: [[-OX - 30, 6, -40], [-OX, 5.5, -40]] } };
   }
   window.SITE3D = { build };

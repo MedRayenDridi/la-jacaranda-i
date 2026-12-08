@@ -13,6 +13,8 @@ function Viewer3D({ onClose }) {
     <div className="v3" id="v3" role="dialog" aria-modal="true" aria-label="Vue 3D">
       <canvas id="v3c" tabIndex={0} aria-label="Scène 3D" />
       <div id="v3labs" />
+      <div className="v3card" id="v3card" aria-live="polite" />
+      <div className="v3map" id="v3map" />
       <div className="load" id="v3load">Chargement de la 3D…</div>
       <div className="bar">
         <div><h3 id="v3t">Vue 3D</h3><div className="sub" id="v3s" /></div>
