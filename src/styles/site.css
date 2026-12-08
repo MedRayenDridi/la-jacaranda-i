@@ -622,3 +622,4 @@ body.hero-light .fm-bar{background:rgba(0,0,0,.18)}
 body.hero-light .fm-bar i,body.hero-light .fm-bar em{background:var(--ink)}
 .fm-live .fm-intro.fm-spec .btn.pri{background:var(--ink);border-color:var(--ink);color:#fff}
 .fm-live .fm-intro.fm-spec .btn.pri:hover{background:#000}
+.fm-paper{position:absolute;inset:0;background:#ece9e3;opacity:0;pointer-events:none}

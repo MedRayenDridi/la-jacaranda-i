@@ -6,6 +6,10 @@ import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -71,7 +75,7 @@ export function createVillaScene(canvas, opts = {}) {
     pot: std({ color: 0xcdbfa9, roughness: 0.9 }),
     lawn: std({ color: 0xffffff, roughness: 1, map: tex(256, 256, (g, w, h) => speckle(g, w, h, "#5b7140", 0.25, 16000, r), [8, 8]) }),
     hedge: std({ color: 0xffffff, roughness: 1, map: tex(256, 256, (g, w, h) => { g.fillStyle = "#30492a"; g.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { const v = r(); g.fillStyle = `rgba(${36 + v * 50 | 0},${64 + v * 64 | 0},${28 + v * 28 | 0},.9)`; g.beginPath(); g.ellipse(r() * w, r() * h, 2 + r() * 3, 1.5 + r() * 2, r() * 3, 0, 6.3); g.fill(); } }, [6, 1]) }),
-    water: new THREE.MeshPhysicalMaterial({ color: 0x3fa3c4, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.82, envMapIntensity: 1.4, clearcoat: 1 }),
+    water: new THREE.MeshPhysicalMaterial({ normalScale: new THREE.Vector2(0.35, 0.35), color: 0x3fa3c4, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.82, envMapIntensity: 1.4, clearcoat: 1 }),
     poolTile: std({ color: 0x9fd3df, roughness: 0.4, emissive: 0x3fd0ff, emissiveIntensity: 0 }),
     fire: new THREE.MeshBasicMaterial({ color: 0xffa040, toneMapped: false }),
     glow: new THREE.MeshStandardMaterial({ color: 0xfff1dc, emissive: 0xffd7a0, emissiveIntensity: 2.2, roughness: 0.4 }),
@@ -85,7 +89,28 @@ export function createVillaScene(canvas, opts = {}) {
     throwM: std({ color: 0xa88f73, roughness: 1 }),
     book: std({ color: 0x6c7a6a, roughness: 0.8 }),
   };
+  // wind: a gentle sway for leaves and fronds, stronger with height
+  const U = { uTime: { value: 0 } };
+  const windy = (m, amp = 0.05) => { m.onBeforeCompile = (sh) => { sh.uniforms.uTime = U.uTime; sh.vertexShader = "uniform float uTime;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+      { vec4 wp = modelMatrix * vec4(transformed, 1.); float hgt = max(wp.y - 0.8, 0.);
+        transformed.x += sin(uTime * 1.3 + wp.x * 0.7 + wp.z * 0.4) * ${amp.toFixed(3)} * hgt;
+        transformed.z += cos(uTime * 1.1 + wp.x * 0.5) * ${(amp * 0.7).toFixed(3)} * hgt; }`); }; return m; };
+  M.jac = windy(std({ vertexColors: true, roughness: 0.8 }), 0.025);
+  M.jacTrunk = std({ color: 0x4d3b2e, roughness: 0.95 });
+  windy(M.leaf, 0.02);
+  M.lavender = windy(std({ vertexColors: true, roughness: 0.9 }), 0.04);
+  M.art = std({ roughness: 0.8, map: tex(256, 320, (g, w, h) => { g.fillStyle = "#efe9de"; g.fillRect(0, 0, w, h); g.fillStyle = "#c7a98a"; g.beginPath(); g.arc(w * 0.42, h * 0.45, w * 0.3, 0, 6.3); g.fill(); g.fillStyle = "#5c6b55"; g.fillRect(w * 0.15, h * 0.62, w * 0.7, h * 0.05); g.strokeStyle = "#2f2a26"; g.lineWidth = 3; g.beginPath(); g.moveTo(w * 0.62, h * 0.12); g.bezierCurveTo(w * 0.8, h * 0.4, w * 0.5, h * 0.6, w * 0.75, h * 0.88); g.stroke(); }) });
+  M.sheer = new THREE.MeshStandardMaterial({ color: 0xf6f1e8, roughness: 1, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
+  M.canvas = std({ color: 0xf0e9dc, roughness: 0.95, side: THREE.DoubleSide });
+  M.stone2 = std({ color: 0xd6cfc2, roughness: 0.9 });
+  M.black = std({ color: 0x151515, roughness: 0.3 });
   const CLAY = std({ color: 0xe9e6df, roughness: 0.9 });
+  {
+    const n = 256, c = document.createElement("canvas"); c.width = c.height = n; const g = c.getContext("2d"), img = g.createImageData(n, n);
+    const hgt = (x, y) => Math.sin(x * 0.098) * Math.cos(y * 0.073) + 0.6 * Math.sin((x + y) * 0.21) + 0.35 * Math.cos((x - 2 * y) * 0.17) + 0.25 * Math.sin(x * 0.4 + Math.cos(y * 0.3) * 2);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const dx = hgt(x + 1, y) - hgt(x - 1, y), dy = hgt(x, y + 1) - hgt(x, y - 1); const i = (y * n + x) * 4; img.data[i] = 128 + dx * 60; img.data[i + 1] = 128 + dy * 60; img.data[i + 2] = 255; img.data[i + 3] = 255; }
+    g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 1.3); M.water.normalMap = t;
+  }
   const CLAY_FROND = new THREE.MeshStandardMaterial({ color: 0xf2f1ed, roughness: 0.9, alphaTest: 0.12, side: THREE.DoubleSide });
   const CLAY_GLASS = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.25, roughness: 0.2, depthWrite: false });
 
@@ -218,11 +243,38 @@ export function createVillaScene(canvas, opts = {}) {
   at("oak", rbox(0.5, 0.4, 0.5, 0.03), -5.3, 0.06, 10.4);
   box("hedge", -9, 0, 14.6, 19, 1.4, 0.5); box("hedge", -9, 0, 5, 0.5, 1.4, 10.1); box("hedge", 9.5, 0, 5, 0.5, 1.4, 10.1);
   box("plaster", -9.1, 0, 15.05, 19.2, 1.9, 0.2); box("plaster", -9.25, 0, 5, 0.2, 1.9, 10.25); box("plaster", 9.95, 0, 5, 0.2, 1.9, 10.25);
-  tree(-6.6, 13.2, 2.2, 1.3, 0x3f5530, 0x8a9b6a, 14); // olive
+  const jacaranda = (x, z, h, crown) => {
+    at("jacTrunk", new THREE.CylinderGeometry(0.11, 0.2, h, 10).translate(0, h / 2, 0), x, 0, z);
+    for (let k = 0; k < 4; k++) { const a = k * 1.6 + r(), bl = crown * (0.8 + r() * 0.3); const g = new THREE.CylinderGeometry(0.05, 0.1, bl, 7).translate(0, bl / 2, 0); g.rotateZ(0.75 + r() * 0.2); g.rotateY(a); at("jacTrunk", g, x, h - 0.5, z); }
+    for (let k = 0; k < 34; k++) { const a = r() * 6.28, d = Math.sqrt(r()) * crown, yy = h + 0.4 + (1 - d / crown) * crown * 0.55 + r() * 0.35, sz = crown * (0.24 + r() * 0.16);
+      at("jac", colorize(blob(), k % 3 ? 0x7b63c8 : 0x5d49a8, 0xb3a0ee), x + Math.cos(a) * d, yy, z + Math.sin(a) * d, r() * 6, [sz * 1.25, sz * 0.8, sz * 1.25]); }
+    const pg = new THREE.PlaneGeometry(crown * 2.6, crown * 2.6); pg.rotateX(-Math.PI / 2); at("petalsDecal", pg, x, 0.07, z);
+  };
+  M.petalsDecal = new THREE.MeshBasicMaterial({ map: tex(256, 256, (g, w, h) => { for (let i = 0; i < 1100; i++) { const a = r() * 6.28, d = Math.pow(r(), 0.7) * w * 0.48; g.fillStyle = `rgba(${115 + r() * 40 | 0},${92 + r() * 30 | 0},${200 + r() * 40 | 0},${0.6 * (1 - d / (w * 0.5))})`; g.beginPath(); g.arc(w / 2 + Math.cos(a) * d, h / 2 + Math.sin(a) * d, 1.4 + r() * 2, 0, 6.3); g.fill(); } }), transparent: true, depthWrite: false });
+  jacaranda(-6.4, 12.6, 2.6, 2.3);
+  jacaranda(8.7, 9.8, 2.3, 1.7);
+  // lavender along the hedge, a parasol and lanterns on the deck, stepping stones, outdoor sofa
+  for (let x = -8.4; x < 9.2; x += 0.55) { if (x > -7.5 && x < -5.2) continue; for (let k = 0; k < 3; k++) at("lavender", colorize(blob(1), 0x5f5d9c, 0x9d94d6), x + (r() - 0.5) * 0.4, 0.18 + r() * 0.12, 14.0 + r() * 0.3, 0, [0.14 + r() * 0.06, 0.2 + r() * 0.1, 0.14 + r() * 0.06]); }
+  at("oak", new THREE.CylinderGeometry(0.03, 0.03, 2.4, 10).translate(0, 1.2, 0), -3.2, 0.06, 11.2);
+  at("canvas", new THREE.ConeGeometry(1.55, 0.45, 8, 1, true).translate(0, 2.35, 0), -3.2, 0.06, 11.2);
+  for (const [x, z] of [[-8.2, 5.6], [-7.6, 5.6], [8.8, 5.7]]) { at("black", new THREE.BoxGeometry(0.26, 0.4, 0.26).translate(0, 0.2, 0), x, 0.06, z); at("glow", new THREE.CylinderGeometry(0.07, 0.07, 0.18, 12).translate(0, 0.2, 0), x, 0.06, z); }
+  for (let k = 0; k < 5; k++) at("stone2", rbox(0.6, 0.04, 0.4, 0.02), 7.6 + (k % 2) * 0.25, 0.04, 8.4 + k * 0.9, 0.2);
+  at("fabric", rbox(2.4, 0.38, 0.85, 0.08), 3.6, 0.06, 7.2); at("fabric", rbox(2.4, 0.55, 0.2, 0.08), 3.6, 0.06, 7.55); at("cushion", rbox(0.55, 0.4, 0.14, 0.06), 2.8, 0.44, 7.38, 0.1); at("cushion", rbox(0.55, 0.4, 0.14, 0.06), 4.4, 0.44, 7.38, -0.1);
+  at("stone2", new THREE.CylinderGeometry(0.4, 0.4, 0.35, 32).translate(0, 0.175, 0), 3.6, 0.06, 6.3);
+  // interior details: sheer curtains, art, kitchen hob and tap, vase, books, a bowl
+  for (const x of [-4.4, 3.95]) { const g = new THREE.PlaneGeometry(0.75, 2.6, 24, 1); const q = g.attributes.position; for (let i = 0; i < q.count; i++) q.setZ(i, Math.sin(q.getX(i) * 22) * 0.04); g.computeVertexNormals(); g.translate(0, 1.36, 0); at("sheer", g, x, 0.04, 4.62); }
+  box("bronze", -5.76, 1.25, 1.55, 0.03, 1.3, 1.05); box("art", -5.73, 1.3, 1.6, 0.01, 1.2, 0.95);
+  box("black", -4.4, 0.98, -4.72, 0.7, 0.01, 0.5); box("metal", -2.9, 0.98, -4.6, 0.03, 0.32, 0.03); box("metal", -2.9, 1.27, -4.6, 0.03, 0.03, 0.2);
+  at("white", new THREE.CylinderGeometry(0.09, 0.12, 0.32, 24).translate(0, 0.16, 0), -0.4, 0.99, -2.2);
+  for (let k = 0; k < 5; k++) { const g = new THREE.CylinderGeometry(0.006, 0.008, 0.6, 5).translate(0, 0.3, 0); g.rotateZ((r() - 0.5) * 0.6); g.rotateY(r() * 6); at("jacTrunk", g, -0.4, 1.25, -2.2); }
+  at("jac", colorize(blob(1), 0x7b63c8, 0xb3a0ee), -0.4, 1.85, -2.2, 0, [0.22, 0.18, 0.22]);
+  at("oak", new THREE.SphereGeometry(0.22, 24, 12, 0, 6.3, Math.PI / 2, Math.PI / 2).translate(0, 0.2, 0), -1.7, 0.99, -2.25);
+  for (let k = 0; k < 4; k++) box(["book", "throwM", "white", "cushion"][k], 5.3, 0.04 + k * 0.05, 3.1, 0.3, 0.05, 0.22);
   // palms (trunk + feathered fronds)
   const frondTex = tex(128, 512, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = "#4b5c2a"; g.lineWidth = 4; g.beginPath(); g.moveTo(w / 2, h); g.lineTo(w / 2, 0); g.stroke(); for (let y = h - 20; y > 8; y -= 6) { const t = 1 - y / h, len = (w / 2 - 4) * Math.sin(Math.PI * Math.min(1, t * 1.1 + 0.05)); for (const s of [-1, 1]) { g.strokeStyle = `rgb(${40 + r() * 20 | 0},${70 + r() * 40 | 0},${28 + r() * 10 | 0})`; g.lineWidth = 3; g.beginPath(); g.moveTo(w / 2, y); g.lineTo(w / 2 + s * len, y - 22 - r() * 8); g.stroke(); } } });
   CLAY_FROND.alphaMap = frondTex;
   M.frond = new THREE.MeshStandardMaterial({ map: frondTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.75 });
+  windy(M.frond, 0.03);
   M.palmTrunk = std({ color: 0xffffff, roughness: 0.95, map: tex(64, 256, (g, w, h) => { for (let y = 0; y < h; y += 8) { g.fillStyle = y % 16 ? "#7a6247" : "#5c4935"; g.fillRect(0, y, w, 8); } }) });
   const palm = (x, z, h, lean) => {
     const tg = new THREE.CylinderGeometry(0.16, 0.24, h, 14, 12, true).translate(0, h / 2, 0); const p = tg.attributes.position;
@@ -230,7 +282,7 @@ export function createVillaScene(canvas, opts = {}) {
     const tx = x + lean * h;
     for (let k = 0; k < 16; k++) { const a = (k / 16) * 6.28 + r() * 0.2, L = 2.3 + r() * 0.5, dr = 0.3 + r() * 0.5; const g = new THREE.PlaneGeometry(1.0, L, 1, 10).translate(0, L / 2, 0); const q = g.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i) / L; q.setZ(i, -dr * L * y * y + Math.abs(q.getX(i)) * 0.35); } g.rotateX(-Math.PI / 2 + 0.6 + r() * 0.25); g.rotateY(a); g.computeVertexNormals(); at("frond", g, tx, h, z); }
   };
-  palm(8.3, 13.4, 6.2, 0.18); palm(7.4, 12.6, 5.2, -0.12);
+  palm(9.0, 14.0, 6.2, 0.18); palm(-8.4, 7.6, 5.4, -0.15);
   // garden lights (bollards) and pool steps
   const bollards = [[-8.4, 8.4], [-8.4, 12.4], [8.9, 8.4], [8.9, 11.0], [-1.8, 13.9], [5.8, 13.9]];
   for (const [x, z] of bollards) { at("metal", new THREE.CylinderGeometry(0.06, 0.06, 0.6, 12).translate(0, 0.3, 0), x, 0, z); at("glow", new THREE.CylinderGeometry(0.055, 0.055, 0.1, 12).translate(0, 0.55, 0), x, 0, z); }
@@ -269,7 +321,7 @@ export function createVillaScene(canvas, opts = {}) {
 
   // ——— merge
   const real = new Map(); const meshes = [];
-  const mk = (bin, parent) => { for (const [k, list] of Object.entries(bin)) { const geo = mergeGeometries(list, false); const m = new THREE.Mesh(geo, M[k]); m.castShadow = !["glass", "water", "cove", "fire", "lineGold", "rug", "stoneFloor", "deck", "lawn"].includes(k); m.receiveShadow = !["cove", "fire", "lineGold"].includes(k); if (k === "glass" || k === "water") m.renderOrder = 2; real.set(m, M[k]); meshes.push(m); parent.add(m); } };
+  const mk = (bin, parent) => { for (const [k, list] of Object.entries(bin)) { const geo = mergeGeometries(list, false); const m = new THREE.Mesh(geo, M[k]); m.castShadow = !["glass", "water", "cove", "fire", "lineGold", "rug", "stoneFloor", "deck", "lawn", "petalsDecal", "sheer"].includes(k); if (k === "petalsDecal") m.renderOrder = 1; m.receiveShadow = !["cove", "fire", "lineGold"].includes(k); if (k === "glass" || k === "water") m.renderOrder = 2; real.set(m, M[k]); meshes.push(m); parent.add(m); } };
   const house = new THREE.Group(); scene.add(house); mk(bins, house);
   const roofG = new THREE.Group(), upperFrontG = new THREE.Group(), upperSlabG = new THREE.Group(); house.add(roofG, upperFrontG, upperSlabG);
   mk(groups.roof, roofG); mk(groups.upperFront, upperFrontG); mk(groups.upperSlabFront, upperSlabG);
@@ -281,6 +333,16 @@ export function createVillaScene(canvas, opts = {}) {
   const goldLine = new THREE.Mesh(lineGeo, M.lineGold); goldLine.renderOrder = 3; scene.add(goldLine);
   const glowTex = tex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, "rgba(255,226,160,1)"); gr.addColorStop(0.3, "rgba(255,200,120,.4)"); gr.addColorStop(1, "rgba(255,190,110,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
   const spark = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); spark.scale.set(1.6, 1.6, 1); scene.add(spark);
+
+  // ——— jacaranda petals drifting down
+  const PN = 260, pPos = new Float32Array(PN * 3), pSeed = new Float32Array(PN);
+  const trees = [[-6.4, 12.6, 2.3, 5.2], [8.7, 9.8, 1.7, 4.4]];
+  for (let i = 0; i < PN; i++) { const t = trees[i % 2]; pSeed[i] = r(); pPos[i * 3] = t[0] + (r() - 0.5) * t[2] * 2; pPos[i * 3 + 1] = r() * t[3]; pPos[i * 3 + 2] = t[1] + (r() - 0.5) * t[2] * 2; }
+  const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
+  const petalTex = tex(32, 32, (g) => { g.fillStyle = "#9a83e0"; g.beginPath(); g.ellipse(16, 16, 12, 7, 0.6, 0, 6.3); g.fill(); });
+  const petals = new THREE.Points(pGeo, new THREE.PointsMaterial({ map: petalTex, size: 0.09, transparent: true, alphaTest: 0.3, sizeAttenuation: true, color: 0xffffff }));
+  scene.add(petals);
+  const stepPetals = (dt, t) => { for (let i = 0; i < PN; i++) { const tr = trees[i % 2]; let y = pPos[i * 3 + 1] - dt * (0.25 + pSeed[i] * 0.3); pPos[i * 3] += Math.sin(t * 1.7 + pSeed[i] * 20) * dt * 0.25; pPos[i * 3 + 2] += Math.cos(t * 1.3 + pSeed[i] * 15) * dt * 0.18; if (y < 0.08) { y = tr[3] - r() * 0.8; pPos[i * 3] = tr[0] + (r() - 0.5) * tr[2] * 2; pPos[i * 3 + 2] = tr[1] + (r() - 0.5) * tr[2] * 2; } pPos[i * 3 + 1] = y; } pGeo.attributes.position.needsUpdate = true; };
 
   // ——— sky dome (gradient, sun glow, clouds, stars) for the realistic part
   const skyU = { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color() }, cl: { value: new THREE.Color() }, cd: { value: new THREE.Color() }, cover: { value: 0.45 }, stars: { value: 0 }, glow: { value: 1 } };
@@ -316,11 +378,17 @@ export function createVillaScene(canvas, opts = {}) {
   const poolLight = new THREE.PointLight(0x5fd8ff, 0, 10, 1.5); poolLight.position.set(px0 + pw / 2, -0.6, pz0 + pd / 2); scene.add(poolLight);
   const gardenLights = bollards.map(([x, z]) => { const l = new THREE.PointLight(0xffc48a, 0, 5, 2); l.position.set(x, 0.7, z); scene.add(l); return l; });
 
+  // ——— post: a soft bloom on lamps, fire, pool light and the gold line
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.35, 0.55, 1.0); composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+
   // ——— looks along the scroll
   const C = (h) => new THREE.Color(h);
   // 0 studio (maquette) · 1 day · 2 golden · 3 dusk · 4 night
   const LOOKS = [
-    { el: 30, az: -50, sun: C(0xfff6ea), si: 3.6, hemi: 0.55, hs: C(0xffffff), hg: C(0xb9b4aa), top: C(0xe8e6e1), hor: C(0xe8e6e1), fog: C(0xe8e6e1), cl: C(0xffffff), cd: C(0xffffff), cover: 0, stars: 0, glow: 0, exp: 0.92, warm: 0, night: 0, env: 0.45 },
+    { el: 30, az: -50, sun: C(0xfff6ea), si: 3.6, hemi: 0.55, hs: C(0xffffff), hg: C(0xb9b4aa), top: C(0xe8e6e1), hor: C(0xe8e6e1), fog: C(0xe8e6e1), cl: C(0xffffff), cd: C(0xffffff), cover: 0, stars: 0, glow: 0, exp: 0.82, warm: 0, night: 0, env: 0.4 },
     { el: 36, az: -30, sun: C(0xfff2df), si: 3.0, hemi: 0.8, hs: C(0xd6e4f0), hg: C(0x8f8269), top: C(0x3e76c2), hor: C(0xcfdde8), fog: C(0xd2dee8), cl: C(0xffffff), cd: C(0xa4b4c6), cover: 0.45, stars: 0, glow: 1, exp: 1.0, warm: 0.35, night: 0, env: 0.5 },
     { el: 8, az: -62, sun: C(0xffad62), si: 2.6, hemi: 0.5, hs: C(0xdcc2ad), hg: C(0x6f5f4c), top: C(0x4b70ad), hor: C(0xf5c597), fog: C(0xebc7a3), cl: C(0xffd1a0), cd: C(0x907f90), cover: 0.5, stars: 0, glow: 1.4, exp: 1.08, warm: 0.7, night: 0.15, env: 0.35 },
     { el: -3, az: -70, sun: C(0xff7a4a), si: 0.08, hemi: 0.3, hs: C(0x6d6f98), hg: C(0x3a3440), top: C(0x26386a), hor: C(0xd88f78), fog: C(0x8a7790), cl: C(0xe49a88), cd: C(0x4a4462), cover: 0.5, stars: 0.25, glow: 0.8, exp: 1.3, warm: 1, night: 0.7, env: 0.15 },
@@ -331,7 +399,7 @@ export function createVillaScene(canvas, opts = {}) {
   let clayOn = null;
   function setClay(on) {
     if (on === clayOn) return; clayOn = on;
-    for (const m of meshes) { const rm = real.get(m); m.material = on ? (rm === M.glass || rm === M.water ? CLAY_GLASS : rm === M.lineGold ? rm : rm === M.frond ? CLAY_FROND : CLAY) : rm; }
+    for (const m of meshes) { const rm = real.get(m); m.material = on ? (rm === M.glass || rm === M.water || rm === M.sheer ? CLAY_GLASS : (rm === M.lineGold || rm === M.jac || rm === M.jacTrunk || rm === M.petalsDecal) ? rm : rm === M.frond ? CLAY_FROND : CLAY) : rm; }
     scene.fog.near = on ? 90 : 40; scene.fog.far = on ? 700 : 400;
     out.visible = !on; ground.visible = !on; blueprint.visible = on; goldLine.visible = on; spark.visible = on; sky.visible = !on;
     scene.environment = on ? roomEnv : roomEnv;
@@ -365,7 +433,7 @@ export function createVillaScene(canvas, opts = {}) {
     [0.43, [1.8, 1.6, 0.2], [-2.0, 1.05, -3.6]],
     [0.52, [-1.0, 1.6, 3.2], [2.5, 1.1, 10.5]],
     [0.6, [-5.8, 1.45, 7.6], [3.5, 0.5, 11.2]],
-    [0.68, [7.8, 1.0, 13.6], [-1.0, 1.7, 4.0]],
+    [0.68, [6.2, 1.1, 13.9], [-1.5, 1.7, 4.0]],
     [0.77, [16, 4.5, 20], [0, 2.4, 3]],
     [0.88, [14, 15, 15], [0, 1.4, 0.5]],
     [1.0, [10.5, 17.5, 9.5], [0.2, 0.8, 0.0]],
@@ -377,21 +445,35 @@ export function createVillaScene(canvas, opts = {}) {
   const lookOf = (p) => p < 0.14 ? 0 : p < 0.2 ? smooth(0.14, 0.2, p) * 1 : p < 0.5 ? 1 : p < 0.62 ? 1 + smooth(0.5, 0.62, p) : p < 0.7 ? 2 + smooth(0.62, 0.7, p) : p < 0.8 ? 3 + smooth(0.7, 0.8, p) : 4;
 
   let W = 0, Hh = 0, lastP = -1;
-  function resize() { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; if (w === W && h === Hh) return; W = w; Hh = h; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < 1 ? 58 : 38; camera.updateProjectionMatrix(); lastP = -1; }
-  function draw(p) {
-    resize(); if (Math.abs(p - lastP) < 1e-5) return; lastP = p;
-    const u = uOf(p); camera.position.copy(cp.getPoint(u)); camera.lookAt(ctg.getPoint(u));
+  function resize() { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; if (w === W && h === Hh) return; W = w; Hh = h; renderer.setSize(w, h, false); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); bloom.resolution.set(w / 2, h / 2); camera.aspect = w / h; camera.fov = w / h < 1 ? 58 : 38; camera.updateProjectionMatrix(); lastP = -1; }
+  let pCur = 0, tPrev = performance.now() / 1000;
+  const look = new THREE.Vector3();
+  function frame(p) {
+    resize();
+    const t = performance.now() / 1000, dt = Math.min(0.05, t - tPrev); tPrev = t; U.uTime.value = t;
+    pCur = p;
+    const u = uOf(p); camera.position.copy(cp.getPoint(u)); look.copy(ctg.getPoint(u));
+    // a slow breathing drift so the frame is never frozen
+    camera.position.x += Math.sin(t * 0.31) * 0.06; camera.position.y += Math.sin(t * 0.43) * 0.035; look.x += Math.sin(t * 0.27 + 1) * 0.05;
+    camera.lookAt(look);
     const clay = p < 0.155; setClay(clay);
     setLook(clay ? 0 : Math.max(1, lookOf(p)));
-    // gold line draws itself in the opening; a spark runs along its tip
-    const g = 0.08 + 0.92 * smooth(0.0, 0.12, p); const n = Math.floor(lineGeo.index.count * g / 6) * 6; lineGeo.setDrawRange(0, n); spark.position.copy(lineCurve.getPoint(Math.max(0.001, g))); spark.material.opacity = g < 0.995 ? 1 : 0.5;
-    // the cut-away at the end: roof, upper garden facade and terrace lift away
-    const cut = smooth(0.82, 0.93, p);
-    roofG.visible = cut < 0.98; upperFrontG.visible = cut < 0.5; upperSlabG.visible = cut < 0.7;
-    roofG.position.y = cut * 6;
+    const g = 0.08 + 0.92 * smooth(0.0, 0.12, p); const n = Math.floor(lineGeo.index.count * g / 6) * 6; lineGeo.setDrawRange(0, n);
+    spark.position.copy(lineCurve.getPoint(Math.max(0.001, g))); const sp = 1.3 + Math.sin(t * 4) * 0.25; spark.scale.set(sp, sp, 1);
+    // cut-away: the roof lifts and the upper garden facade and terrace slide away
+    const cut = smooth(0.8, 0.93, p);
+    roofG.position.y = cut * 9; roofG.visible = cut < 0.99;
+    upperFrontG.position.set(0, cut * 1.5, cut * 9); upperFrontG.visible = cut < 0.98;
+    upperSlabG.position.set(0, cut * 0.8, cut * 6); upperSlabG.visible = cut < 0.98;
+    // life: fire flicker, water ripples, petals
+    M.fire.color.multiplyScalar(0.88 + 0.12 * Math.sin(t * 9.1) * Math.sin(t * 5.3 + 1));
+    if (M.water.normalMap) { M.water.normalMap.offset.x = t * 0.02; M.water.normalMap.offset.y = t * 0.013; }
+    stepPetals(dt, t);
+    bloom.strength = clay ? 0 : lerp(0.12, 0.6, clamp((lookOf(p) - 1) / 3)); bloom.enabled = !clay;
     sky.position.copy(camera.position);
-    renderer.render(scene, camera);
+    composer.render();
   }
+  const draw = (p) => frame(p);
   setClay(true); setLook(0);
-  return { draw, resize, isClay: () => clayOn, dispose() { renderer.dispose(); scene.traverse((o) => o.geometry && o.geometry.dispose()); } };
+  return { draw, animates: true, resize, isClay: () => clayOn, dispose() { renderer.dispose(); scene.traverse((o) => o.geometry && o.geometry.dispose()); } };
 }

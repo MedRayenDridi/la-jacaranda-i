@@ -15,7 +15,7 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (t) => t * t * (3 - 2 * t);
 
 export default function JourneyLive({ onFail, onUnits, onSite, onReal, onUnit, hero, heroOk, available, from }) {
-  const root = useRef(null), canvas = useRef(null), label = useRef(null), intro = useRef(null), outro = useRef(null), bar = useRef(null), hint = useRef(null), caps = useRef([]), count = useRef(null);
+  const root = useRef(null), paper = useRef(null), canvas = useRef(null), label = useRef(null), intro = useRef(null), outro = useRef(null), bar = useRef(null), hint = useRef(null), caps = useRef([]), count = useRef(null);
   const [ready, setReady] = useState(false), [enter, setEnter] = useState(false);
   useEffect(() => { const t = setTimeout(() => setEnter(true), 120); return () => clearTimeout(t); }, []);
 
@@ -24,6 +24,7 @@ export default function JourneyLive({ onFail, onUnits, onSite, onReal, onUnit, h
     const capOn = CAPS.map(() => false); let outOn = false;
     const progress = () => { const el = root.current; if (!el) return 0; const r = el.getBoundingClientRect(), t = el.offsetHeight - window.innerHeight; return clamp(-r.top / Math.max(t, 1)); };
     const paint = (p) => {
+      if (paper.current) { const d = 1 - clamp(Math.abs(p - 0.155) / 0.022); paper.current.style.opacity = ease(d); }
       if (scene) { scene.draw(p); document.body.classList.toggle("hero-light", p < 0.155); }
       const io = 1 - ease(clamp(p / 0.07));
       if (intro.current) { intro.current.style.opacity = io; intro.current.style.transform = `translateY(${-(1 - io) * 40}px)`; intro.current.style.visibility = io > 0.01 ? "visible" : "hidden"; }
@@ -53,7 +54,7 @@ export default function JourneyLive({ onFail, onUnits, onSite, onReal, onUnit, h
       const target = progress(), prev = cur;
       cur += (target - cur) * (1 - Math.exp(-dt * 10));
       if (Math.abs(target - cur) < 0.00003) cur = target;
-      if (cur !== prev || dirty) { paint(cur); dirty = false; }
+      if (cur !== prev || dirty || (scene && scene.animates)) { paint(cur); dirty = false; }
     };
     const onResize = () => { dirty = true; };
     window.addEventListener("resize", onResize);
@@ -70,6 +71,7 @@ export default function JourneyLive({ onFail, onUnits, onSite, onReal, onUnit, h
       <div className="fm-stage">
         <canvas ref={canvas} className={"fm-canvas" + (ready ? " on" : "")} aria-hidden="true" />
         <div className="fm-grade" aria-hidden="true" />
+        <div className="fm-paper" ref={paper} aria-hidden="true" />
         <div className="fm-ui">
           <div className={"fm-intro" + (enter ? " on" : "")} ref={intro}>
             <p className="fm-kick">Résidence — Chotrana 1, La Soukra</p>
