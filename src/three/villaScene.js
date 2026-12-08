@@ -28,7 +28,7 @@ function speckle(g, w, h, base, amp, n, r) { g.fillStyle = base; g.fillRect(0, 0
 export function createVillaScene(canvas, opts = {}) {
   const Q = new URLSearchParams(location.search);
   const r = rng(11);
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); renderer.localClippingEnabled = true;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -78,8 +78,8 @@ export function createVillaScene(canvas, opts = {}) {
     pot: std({ color: 0xcdbfa9, roughness: 0.9 }),
     lawn: std({ color: 0xffffff, roughness: 1, map: tex(256, 256, (g, w, h) => speckle(g, w, h, "#5b7140", 0.25, 16000, r), [8, 8]) }),
     hedge: std({ color: 0xffffff, roughness: 1, map: tex(256, 256, (g, w, h) => { g.fillStyle = "#30492a"; g.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { const v = r(); g.fillStyle = `rgba(${36 + v * 50 | 0},${64 + v * 64 | 0},${28 + v * 28 | 0},.9)`; g.beginPath(); g.ellipse(r() * w, r() * h, 2 + r() * 3, 1.5 + r() * 2, r() * 3, 0, 6.3); g.fill(); } }, [6, 1]) }),
-    water: new THREE.MeshPhysicalMaterial({ normalScale: new THREE.Vector2(0.35, 0.35), color: 0x3fa3c4, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.82, envMapIntensity: 1.4, clearcoat: 1 }),
-    poolTile: std({ color: 0x9fd3df, roughness: 0.4, emissive: 0x3fd0ff, emissiveIntensity: 0 }),
+    water: new THREE.MeshPhysicalMaterial({ normalScale: new THREE.Vector2(0.22, 0.22), color: 0x0f8ea6, roughness: 0.02, metalness: 0, transparent: true, opacity: 1, envMapIntensity: 0.75, ior: 1.33, specularIntensity: 1, depthWrite: false }),
+    poolTile: std({ color: 0xffffff, roughness: 0.35, emissive: 0x3fd0ff, emissiveIntensity: 0 }),
     fire: new THREE.MeshBasicMaterial({ color: 0xffa040, toneMapped: false }),
     glow: new THREE.MeshStandardMaterial({ color: 0xfff1dc, emissive: 0xffd7a0, emissiveIntensity: 2.2, roughness: 0.4 }),
     cove: new THREE.MeshBasicMaterial({ color: 0xffe2b8, toneMapped: false }),
@@ -108,6 +108,38 @@ export function createVillaScene(canvas, opts = {}) {
   M.stone2 = std({ color: 0xd6cfc2, roughness: 0.9 });
   M.black = std({ color: 0x151515, roughness: 0.3 });
   const CLAY = std({ color: 0xe9e6df, roughness: 0.9 });
+  // ——— pool: the water is clear (more reflective at grazing angles, Fresnel), the basin under it is a mosaic that
+  // turns deeper blue with depth, has a darker waterline band and catches moving caustics from the sun
+  const POOL = { uTime: U.uTime, uCaus: { value: 1 } };
+  {
+    const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"), n = 8, w = 256 / n;
+    g.fillStyle = "#e6f3f5"; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const v = Math.random(); g.fillStyle = v < 0.6 ? "#bfe3ea" : v < 0.85 ? "#acd9e3" : "#d3ecf0"; g.fillRect(i * w + 1.5, j * w + 1.5, w - 3, w - 3); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; M.poolTile.map = t;
+    M.poolTile.onBeforeCompile = (sh) => {
+      sh.uniforms.uTime = POOL.uTime; sh.uniforms.uCaus = POOL.uCaus;
+      sh.vertexShader = "varying vec3 vPW; varying vec3 vPN;\n" + sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n vPW = (modelMatrix * vec4(transformed, 1.)).xyz; vPN = normalize(mat3(modelMatrix) * objectNormal);");
+      sh.fragmentShader = "varying vec3 vPW; varying vec3 vPN; uniform float uTime; uniform float uCaus;\n" +
+        "float cau(vec2 p, float t) { float c = 0.; for (int i = 0; i < 3; i++) { float fi = float(i); vec2 q = p * (1.3 + fi * 0.55) + vec2(sin(t * 0.6 + fi * 1.7), cos(t * 0.5 + fi * 2.3)); c += pow(1. - abs(sin(q.x * 2.7 + sin(q.y * 1.9 + t * 1.1)) * sin(q.y * 2.4 + sin(q.x * 2.1 - t * 0.9))), 7.); } return c; }\n" +
+        sh.fragmentShader
+          .replace("#include <map_fragment>", `#include <map_fragment>
+            float dep = clamp((-vPW.y - 0.06) / 1.5, 0., 1.);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.36, 0.52), step(-0.24, vPW.y) * step(vPW.y, -0.06));
+            diffuseColor.rgb *= vec3(0.78, 0.96, 1.0) * mix(vec3(1.), vec3(0.2, 0.62, 0.78), smoothstep(0.0, 0.85, dep));`)
+          .replace("#include <opaque_fragment>", `{ float onFloor = smoothstep(0.5, 0.9, abs(vPN.y)); vec2 cp = onFloor > 0.5 ? vPW.xz : (abs(vPN.x) > 0.5 ? vec2(vPW.z, vPW.y * 1.6) : vec2(vPW.x, vPW.y * 1.6));
+              outgoingLight += vec3(0.85, 1.0, 1.0) * cau(cp * 1.15, uTime) * 0.32 * uCaus * step(vPW.y, -0.1) * mix(0.35, 0.6 + 0.4 * dep, onFloor); }
+            #include <opaque_fragment>`);
+    };
+    M.poolTile.customProgramCacheKey = () => "poolTile";
+    M.water.onBeforeCompile = (sh) => {
+      sh.fragmentShader = sh.fragmentShader.replace("#include <opaque_fragment>", `#include <opaque_fragment>
+        { float fr = pow(1. - clamp(dot(normalize(vViewPosition), normal), 0., 1.), 3.);
+          // light scattered in the water: turquoise; the sky reflection takes over only near grazing angles
+          gl_FragColor.rgb = mix(gl_FragColor.rgb * vec3(0.55, 0.92, 1.0), gl_FragColor.rgb, fr);
+          gl_FragColor.a = mix(0.42, 0.9, fr); }`);
+    };
+    M.water.customProgramCacheKey = () => "water";
+  }
   {
     const n = 256, c = document.createElement("canvas"); c.width = c.height = n; const g = c.getContext("2d"), img = g.createImageData(n, n);
     const hgt = (x, y) => Math.sin(x * 0.098) * Math.cos(y * 0.073) + 0.6 * Math.sin((x + y) * 0.21) + 0.35 * Math.cos((x - 2 * y) * 0.17) + 0.25 * Math.sin(x * 0.4 + Math.cos(y * 0.3) * 2);
@@ -328,8 +360,18 @@ export function createVillaScene(canvas, opts = {}) {
   const px0 = -1.5, pz0 = 9.2, pw = 8, pd = 3.4;
   { const x0 = px0 - 0.35, x1 = px0 + pw + 0.35, z0 = pz0 - 0.35, z1 = pz0 + pd + 0.35; box("lawn", -9, 0, 8.2, 19, 0.05, z0 - 8.2); box("lawn", -9, 0, z1, 19, 0.05, 15 - z1); box("lawn", -9, 0, z0, x0 + 9, 0.05, z1 - z0); box("lawn", x1, 0, z0, 10 - x1, 0.05, z1 - z0); }
   box("coping", px0 - 0.35, 0.02, pz0 - 0.35, pw + 0.7, 0.07, 0.35); box("coping", px0 - 0.35, 0.02, pz0 + pd, pw + 0.7, 0.07, 0.35); box("coping", px0 - 0.35, 0.02, pz0, 0.35, 0.07, pd); box("coping", px0 + pw, 0.02, pz0, 0.35, 0.07, pd);
-  box("poolTile", px0, -1.4, pz0, pw, 1.42, pd); // the basin (seen through the water)
-  box("water", px0, -0.06, pz0, pw, 0.1, pd);
+  { // the basin, open at the top: floor 1.2 m deep at the steps end, 1.6 m at the far end
+    const x0 = px0, x1 = px0 + pw, z0 = pz0, z1 = pz0 + pd, top = 0.02, d0 = -1.2, d1 = -1.6, P = [], UV = [];
+    const quad = (a, b, c, d, uva, uvb, uvc, uvd) => { P.push(...a, ...b, ...c, ...a, ...c, ...d); UV.push(...uva, ...uvb, ...uvc, ...uva, ...uvc, ...uvd); };
+    quad([x0, d0, z1], [x1, d1, z1], [x1, d1, z0], [x0, d0, z0], [x0, z1], [x1, z1], [x1, z0], [x0, z0]); // floor
+    quad([x0, d0, z0], [x1, d1, z0], [x1, top, z0], [x0, top, z0], [x0, d0], [x1, d1], [x1, top], [x0, top]); // north wall (faces +z)
+    quad([x1, d1, z1], [x0, d0, z1], [x0, top, z1], [x1, top, z1], [x1, d1], [x0, d0], [x0, top], [x1, top]); // south wall
+    quad([x0, d0, z1], [x0, d0, z0], [x0, top, z0], [x0, top, z1], [z1, d0], [z0, d0], [z0, top], [z1, top]); // west wall
+    quad([x1, d1, z0], [x1, d1, z1], [x1, top, z1], [x1, top, z0], [z0, d1], [z1, d1], [z1, top], [z0, top]); // east wall
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(UV, 2)); g.computeVertexNormals();
+    at("poolTile", g, 0, 0, 0);
+    if (Q.get("water") !== "0") at("water", new THREE.PlaneGeometry(pw, pd).rotateX(-Math.PI / 2), px0 + pw / 2, -0.06, pz0 + pd / 2);
+  }
   for (const x of [-6.2, -4.4]) { at("white", rbox(0.7, 0.3, 1.9, 0.04), x, 0.06, 10.6); at("linen", rbox(0.66, 0.08, 1.4, 0.04).rotateX(-0.5).translate(0, 0.25, -0.45), x, 0.25, 10.0); at("linen", rbox(0.68, 0.08, 1.2, 0.04), x, 0.36, 11.0); }
   at("oak", rbox(0.5, 0.4, 0.5, 0.03), -5.3, 0.06, 10.4);
   box("hedge", -9, 0, 14.6, 19, 1.4, 0.5); box("hedge", -9, 0, 5, 0.5, 1.4, 10.1); box("hedge", 9.5, 0, 5, 0.5, 1.4, 10.1);
@@ -401,6 +443,9 @@ export function createVillaScene(canvas, opts = {}) {
   const blueprint = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), bpMat);
   blueprint.rotation.x = -Math.PI / 2; blueprint.position.y = -0.452; blueprint.receiveShadow = true; scene.add(blueprint);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), std({ color: 0x8e8a68, roughness: 1 }));
+  // the ground surfaces (outer ground, blueprint, lawns, the residence's land) are cut open over the pool basin
+  const poolHole = [new THREE.Plane(new THREE.Vector3(-1, 0, 0), px0), new THREE.Plane(new THREE.Vector3(1, 0, 0), -(px0 + pw)), new THREE.Plane(new THREE.Vector3(0, 0, -1), pz0), new THREE.Plane(new THREE.Vector3(0, 0, 1), -(pz0 + pd))];
+  for (const m of [ground.material, bpMat, M.lawn, M.base]) { m.clippingPlanes = poolHole; m.clipIntersection = true; }
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.46; ground.receiveShadow = true; scene.add(ground);
   // surroundings for the realistic part: low hedges, a few neighbour villas and trees beyond the garden walls
   const out = new THREE.Group(); scene.add(out);
@@ -512,7 +557,7 @@ export function createVillaScene(canvas, opts = {}) {
   { const seen = new Set(); scene.traverse((o) => { if (!o.isMesh && !o.isInstancedMesh) return; for (const m of [].concat(o.material)) { if (!m || seen.has(m) || !m.isMeshStandardMaterial) continue; if (m === M.jac || m === M.fJac || m === M.jacTrunk || m === bpMat) continue; seen.add(m); reveal(m); } }); }
   // the whole residence around the duplex, for the zoom-out that ends the journey (replaces the generic neighbours)
   let RES = null;
-  try { if (Q.get("res") !== "0") { RES = buildResidence(M, reveal); scene.add(RES.group); out.visible = false; ground.position.y = -0.62; } } catch (e) { console.warn("residence", e); RES = null; }
+  try { if (Q.get("res") !== "0") { RES = buildResidence(M, reveal); scene.add(RES.group); out.visible = false; ground.position.y = -0.62; for (const m of RES.groundMats) { m.clippingPlanes = poolHole; m.clipIntersection = true; } } } catch (e) { console.warn("residence", e); RES = null; }
   let resNight = 0;
   let clayOn = null;
   function setClay(on) {
@@ -545,6 +590,7 @@ export function createVillaScene(canvas, opts = {}) {
     warm.forEach((l) => (l.intensity = l.userData.i * w));
     M.cove.color.setRGB(1, 0.88, 0.72).multiplyScalar(0.4 + 1.2 * w); M.glow.emissiveIntensity = 0.6 + 3 * w; M.fire.color.setRGB(1, 0.6, 0.25).multiplyScalar(0.6 + w);
     M.poolTile.emissiveIntensity = 1.4 * smooth(0.3, 1, night); poolLight.intensity = 14 * smooth(0.3, 1, night);
+    POOL.uCaus.value = Math.min(1, sun.intensity / 2.2) * (1 - smooth(0.2, 0.7, night));
     gardenLights.forEach((l) => (l.intensity = 3 * smooth(0.4, 1, night)));
     M.glass.opacity = lerp(0.14, 0.06, night);
     resNight = Math.max(smooth(0.25, 0.85, night), 0.8 * smooth(0.55, 1, w)); if (RES) RES.setNight(resNight);

@@ -291,7 +291,7 @@ export function buildResidence(M, reveal) {
   // centre of the plan in scene coordinates, for the camera's last shot
   const centre = new THREE.Vector3(0, 0, 0).applyMatrix4(group.matrixWorld);
   return {
-    group, centre,
+    group, centre, groundMats: [landMat],
     setNight(n) { MR.facade.emissiveIntensity = 1.9 * n; houseMat.emissiveIntensity = 0.9 * n; jacV.color.setScalar(1 - 0.35 * n); },
   };
 }
