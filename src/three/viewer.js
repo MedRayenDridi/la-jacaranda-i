@@ -7,7 +7,13 @@ const H = { units: () => [], status: () => "dispo", onBloc: () => {}, onClose: (
 export function configureViewer(h) { Object.assign(H, h); }
 let T3=null;const V={};window.__V=V;
 const addScript=(src,optional)=>new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=optional?res:rej;document.head.appendChild(s)});
-function load3(){if(T3)return T3;T3=addScript(asset("lib/three.min.js")).then(()=>Promise.all([addScript(asset("lib/OrbitControls.js")),addScript(asset("lib/RoomEnvironment.js"),true),addScript(asset("lib/GLTFLoader.js"),true),addScript(asset("lib/RoundedBoxGeometry.js"),true),addScript(asset("lib/BufferGeometryUtils.js")),addScript(asset("real3d.js")),addScript(asset("site3d.js")),WALLS?0:fetch(asset("walls.json")).then(r=>r.json()).then(w=>{WALLS=w})])).catch(e=>{T3=null;throw e});return T3}
+function load3(){if(T3)return T3;let n=0;const tick=p=>p.then(r=>{n++;setLoad(null,.05+.4*n/10);return r});T3=tick(addScript(asset("lib/three.min.js"))).then(()=>Promise.all([tick(addScript(asset("lib/OrbitControls.js"))),tick(addScript(asset("lib/RoomEnvironment.js"),true)),tick(addScript(asset("lib/GLTFLoader.js"),true)),tick(addScript(asset("lib/RoundedBoxGeometry.js"),true)),tick(addScript(asset("lib/BufferGeometryUtils.js"))),tick(addScript(asset("real3d.js"))),tick(addScript(asset("site3d.js"))),WALLS?0:fetch(asset("walls.json")).then(r=>r.json()).then(w=>{WALLS=w})])).catch(e=>{T3=null;throw e});return T3}
+/* loading screen: progress line + status, fed by the scripts and by every model three.js loads */
+let LP=0;
+function showLoad(t,p){const el=$("#v3load");if(!el)return;el.style.display="grid";el.classList.remove("out","err");LP=0;setLoad(t,p||0)}
+function setLoad(t,p){const el=$("#v3load");if(!el)return;if(p===-1){el.classList.add("err");const q=el.querySelector(".ld-t");if(q)q.textContent=t;return}if(t){const q=el.querySelector(".ld-t");if(q)q.textContent=t}if(p!=null){LP=Math.max(LP,Math.min(1,p));const b=el.querySelector(".ld-bar i");if(b)b.style.transform=`scaleX(${LP})`;const pc=el.querySelector(".ld-pc");if(pc)pc.textContent=String(Math.round(LP*100)).padStart(2,"0")+" %"}}
+function hideLoad(){const el=$("#v3load");if(!el)return;setLoad(null,1);el.classList.add("out");setTimeout(()=>{el.style.display="none";el.classList.remove("out")},700)}
+function hookLoading(a,b){const T=window.THREE;if(!T)return;T.DefaultLoadingManager.onProgress=(u,l,t)=>setLoad(null,a+(b-a)*l/Math.max(1,t))}
 function v3ui(title,sub,modes,hint){
   $("#v3t").textContent=title;$("#v3s").textContent=sub;$("#v3h").textContent=hint;
   $("#v3modes").innerHTML=modes.map(m=>`<button class="tg" data-m="${m[0]}" aria-pressed="${!!m[2]}">${m[1]}</button>`).join("");
@@ -34,7 +40,7 @@ function v3init(){
 function v3clear(){
   cancelAnimationFrame(V.raf);
   if(V.scene)V.scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){[].concat(o.material).forEach(m=>{if(m.map)m.map.dispose();m.dispose()})}});
-  V.scene=new THREE.Scene();V.walk=false;V.touring=false;V.tour=null;$("#v3")&&$("#v3").classList.remove("touring");V.site=null;V.labels=[];V.fly=null;V.mm=null;V.cardHide&&V.cardHide();const mm=$("#v3map");if(mm)mm.innerHTML="";V.real=null;V.eye=1.6;
+  V.scene=new THREE.Scene();V.walk=false;V.touring=false;V.tour=null;$("#v3")&&$("#v3").classList.remove("touring");V.site=null;V.labels=[];V.fly=null;V.intro=null;V.podium=null;clearTimeout(V.introAuto);$("#v3")&&$("#v3").classList.remove("intro");V.mm=null;V.cardHide&&V.cardHide();const mm=$("#v3map");if(mm)mm.innerHTML="";V.real=null;V.eye=1.6;
 }
 function lights(span,sky){
   const T=THREE,s=V.scene;s.background=new T.Color(sky);
@@ -45,18 +51,18 @@ function lights(span,sky){
 function loop(){
   const T=THREE,clk=new T.Clock();
   const tick=()=>{V.raf=requestAnimationFrame(tick);const dtm=Math.min(clk.getDelta(),.05);
-    if(V.touring)tourStep(dtm);else if(V.walk)walkStep(dtm);else if(V.fly)flyStep(dtm);else{V.ctl.update();if(V.site){V.idle+=dtm;if(V.idle>14&&!V.ctl.autoRotate){V.ctl.autoRotate=true;V.ctl.autoRotateSpeed=.35}}}
+    if(V.intro)introStep(dtm);else if(V.fly)flyStep(dtm);else if(V.touring)tourStep(dtm);else if(V.walk)walkStep(dtm);else{V.ctl.update();if(V.site){V.idle+=dtm;if(V.idle>14&&!V.ctl.autoRotate){V.ctl.autoRotate=true;V.ctl.autoRotateSpeed=.35}}}
     if(V.site){siteLabels();siteMapCam()}
     V.r.render(V.scene,V.cam)};tick();
 }
 async function open3D(u,src){
   v3ui(`${u.id} en 3D`,`${typeName(u.type)} · ${u.imgs.find(i=>i.src===src)?.label||""} · illustration d'après le plan, non contractuelle`,[["orbit","Maquette",true],["walk","Visite"]].concat(u.imgs.length>1?u.imgs.map(i=>["lv:"+i.src,i.label.replace("Rez-de-chaussée","RDC"),false]):[]),"Glissez pour tourner · pincez ou molette pour zoomer");
-  $("#v3load").style.display="grid";
-  try{await load3()}catch(e){$("#v3load").textContent="La 3D n'a pas pu se charger. Vérifiez la connexion internet.";return}
-  v3init();buildUnit(u,src);$("#v3load").style.display="none";
+  showLoad("Chargement du logement",.05);
+  try{await load3()}catch(e){setLoad("La 3D n'a pas pu se charger. Vérifiez la connexion internet.",-1);return}
+  v3init();buildUnit(u,src);hideLoad();
 }
 function buildUnit(u,src){
-  v3clear();const T=THREE,m=WALLS[src];if(!m){$("#v3load").style.display="grid";$("#v3load").textContent="Pas de modèle 3D pour ce plan.";return}
+  v3clear();const T=THREE,m=WALLS[src];if(!m){$("#v3load").style.display="grid";setLoad("Pas de modèle 3D pour ce plan.",-1);return}
   let x0=1e9,y0=1e9,x1=0,y1=0;m.r.forEach(r=>{x0=Math.min(x0,r[0]);y0=Math.min(y0,r[1]);x1=Math.max(x1,r[0]+r[2]);y1=Math.max(y1,r[1]+r[3])});
   const c=Math.sqrt(sho(u,src)/((x1-x0)*(y1-y0))),W=m.w*c,H=m.h*c,WH=2.7,span=Math.max(W,H);
   V.cell=c;V.W=W;V.H=H;V.gw=m.w;V.gh=m.h;V.ox=m.w/2;V.oz=m.h/2;V.cur={u,src};V.home=null;
@@ -204,22 +210,52 @@ function setTour(on){
 async function openReal(u){
   V.home=null;V.rlv="all";
   v3ui(`${u.id} · maison meublée en 3D`,`${typeName(u.type)} · illustration d'après les plans, non contractuelle`,[["tour","Visite guidée",true],["walk","Visite libre"],["orbit","Maquette"],["rl:all","Maison",true],["rl:0","RDC"],["rl:1","Étage"]],"Glissez pour regarder autour · molette ou flèches pour avancer");
-  $("#v3load").style.display="grid";$("#v3load").textContent="Chargement de la maison…";$("#v3").classList.add("realm");
-  let M;try{await load3();M=await fetch(asset(REAL[u.id])).then(r=>r.json())}catch(e){$("#v3load").textContent="La 3D n'a pas pu se charger. Vérifiez la connexion internet.";return}
+  showLoad("Chargement de la maison",.05);$("#v3").classList.add("realm");
+  let M;try{await load3();M=await fetch(asset(REAL[u.id])).then(r=>r.json())}catch(e){setLoad("La 3D n'a pas pu se charger. Vérifiez la connexion internet.",-1);return}
   v3init();v3clear();const T=THREE,s=V.scene;
   {const c=document.createElement("canvas");c.width=4;c.height=256;const g=c.getContext("2d"),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,"#7fb2de");gr.addColorStop(.55,"#bcd7ec");gr.addColorStop(1,"#eef2ef");g.fillStyle=gr;g.fillRect(0,0,4,256);const bt=new T.CanvasTexture(c);bt.encoding=T.sRGBEncoding;s.background=bt}
   s.fog=new T.Fog(0xe4ecee,70,170);if(V.env){s.environment=V.env}
   s.add(new T.HemisphereLight(0xdfeaf5,0xa89c84,V.env?.25:.6));
   const sun=new T.DirectionalLight(0xffeccc,V.env?1.7:1.5);sun.position.set(-9,15,8);sun.castShadow=true;const sc=sun.shadow.camera;sc.left=sc.bottom=-14;sc.right=sc.top=14;sc.near=1;sc.far=50;sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-.0003;sun.shadow.normalBias=.025;s.add(sun);
-  $("#v3load").textContent="Chargement des meubles…";
+  setLoad("Mise en place des meubles",.5);hookLoading(.5,.95);
   V.real=await window.REAL3D.build(T,s,V.r,M);
   s.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(m=>{if(m&&"envMapIntensity"in m)m.envMapIntensity=Math.min(m.envMapIntensity??1,.4)})});
   V.cell=V.real.cell;V.gw=V.real.gw;V.gh=V.real.gh;V.ox=V.real.ox;V.oz=V.real.oz;V.grid=V.real.grids[0];
   V.real.groups.roof.visible=true;
   V.cam.fov=45;V.cam.updateProjectionMatrix();V.cam.position.set(-17,9,15);V.ctl.target.set(-1,2.5,0);V.ctl.minDistance=1.5;V.ctl.maxDistance=45;V.ctl.enabled=true;V.ctl.autoRotate=false;V.ctl.update();
   V.home=[V.cam.position.clone(),V.ctl.target.clone()];
-  V.realM=M;try{buildTour();setTour(true)}catch(e){console.warn("tour",e)}
-  $("#v3load").style.display="none";loop();
+  V.realM=M;try{buildTour()}catch(e){console.warn("tour",e)}
+  realIntro(u);hideLoad();loop();
+}
+/* opening of the guided visit: the duplex shown whole, on a round podium in a studio light, the camera turning
+   slowly around it — then a flight in through the garden to the first stop of the tour */
+function realIntro(u){
+  const T=THREE,s=V.scene;V.podHide=[];V.real.groups.ground.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.parameters&&o.geometry.parameters.width>=200){o.visible=false;V.podHide.push(o)}});const box=new T.Box3(),bb=new T.Box3();[V.real.groups.ground,...V.real.groups.L].forEach(g=>{g.updateMatrixWorld(true);g.traverse(o=>{if(o.isMesh&&o.visible){bb.setFromObject(o);const d=bb.getSize(new T.Vector3());if(Math.hypot(d.x,d.z)<70)box.union(bb)}})});const c=box.getCenter(new T.Vector3()),sz=box.getSize(new T.Vector3()),R=Math.hypot(sz.x,sz.z)/2*1.03;
+  const g=new T.Group();g.position.set(c.x,0,c.z);s.add(g);V.podium=g;
+  const mat=(o)=>new T.MeshStandardMaterial(o);
+  const top=new T.Mesh(new T.CylinderGeometry(R,R*.995,.7,160),mat({color:0xf3f2ee,roughness:.55}));top.position.y=-.43;top.receiveShadow=true;g.add(top);
+  const step=new T.Mesh(new T.CylinderGeometry(R*.94,R*.9,.5,160),mat({color:0xe7e6e1,roughness:.7}));step.position.y=-.95;g.add(step);
+  const glow=new T.MeshBasicMaterial({color:0xffffff,toneMapped:false});const ring=new T.Mesh(new T.TorusGeometry(R*1.002,.03,10,260),glow);ring.rotation.x=Math.PI/2;ring.position.y=-.02;g.add(ring);
+  const vio=new T.MeshBasicMaterial({color:0xb7a6ec,transparent:true,opacity:.85,toneMapped:false});const r2=new T.Mesh(new T.TorusGeometry(R*1.12,.018,8,260),vio);r2.rotation.x=Math.PI/2;r2.position.y=-.75;g.add(r2);V.podRing=r2;
+  const r3=new T.Mesh(new T.TorusGeometry(R*1.24,.012,8,260),vio.clone());r3.material.opacity=.45;r3.rotation.x=Math.PI/2;r3.position.y=-1.4;g.add(r3);V.podRing2=r3;
+  const sc=document.createElement("canvas");sc.width=sc.height=256;const sg=sc.getContext("2d"),gr=sg.createRadialGradient(128,128,10,128,128,128);gr.addColorStop(0,"rgba(30,28,40,.42)");gr.addColorStop(.55,"rgba(30,28,40,.16)");gr.addColorStop(1,"rgba(30,28,40,0)");sg.fillStyle=gr;sg.fillRect(0,0,256,256);
+  const sh=new T.Mesh(new T.PlaneGeometry(R*3.4,R*3.4),new T.MeshBasicMaterial({map:new T.CanvasTexture(sc),transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=-2.6;g.add(sh);
+  const fl=new T.Mesh(new T.CircleGeometry(400,64),mat({color:0xe3e2dd,roughness:1}));fl.rotation.x=-Math.PI/2;fl.position.y=-2.62;g.add(fl);V.podFloor=fl;
+  // studio light: soft gradient behind, matching haze
+  V.skyBg=s.background;V.skyFog=s.fog;const bc=document.createElement("canvas");bc.width=4;bc.height=256;const bg=bc.getContext("2d"),bgr=bg.createLinearGradient(0,0,0,256);bgr.addColorStop(0,"#f6f5f2");bgr.addColorStop(.6,"#ebeae6");bgr.addColorStop(1,"#dedcd6");bg.fillStyle=bgr;bg.fillRect(0,0,4,256);const bt=new T.CanvasTexture(bc);bt.encoding=T.sRGBEncoding;s.background=bt;s.fog=new T.Fog(0xe3e2dd,R*4,R*9);
+  V.intro={t:0,R,c,a0:-2.2};V.introC=c;V.ctl.enabled=false;$("#v3").classList.add("intro");
+  const el=$("#v3intro");if(el){el.innerHTML=`<p class="k">Duplex ${u.id} · Jacaranda 1</p><h2>${u.id}</h2><dl><div><dt>Type</dt><dd>${typeName(u.type)}</dd></div><div><dt>Surface</dt><dd>${String(u.surf).replace(".",",")} m²</dd></div><div><dt>Jardin</dt><dd>${u.garden} m²</dd></div></dl><div class="a"><button class="go">Entrer dans la maison</button><button class="fr">Visite libre</button></div>`;el.classList.add("on");el.querySelector(".go").onclick=()=>introEnd(true);el.querySelector(".fr").onclick=()=>{introEnd(false);setWalk(true)}}
+  V.introAuto=setTimeout(()=>V.intro&&introEnd(true),location.search.includes("nointro")?1e9:14000);
+}
+function introStep(dt){const I=V.intro;I.t+=dt;const a=I.a0+I.t*.16,D=I.R*2.3,H=I.R*.78+Math.sin(I.t*.35)*I.R*.06;V.cam.fov=40;V.cam.updateProjectionMatrix();V.cam.position.set(I.c.x+Math.cos(a)*D,H,I.c.z+Math.sin(a)*D);V.cam.lookAt(I.c.x,1.2,I.c.z);if(V.podRing){V.podRing.position.y=-.75+Math.sin(I.t*1.1)*.08;V.podRing2.position.y=-1.4+Math.sin(I.t*.9+1)*.1}}
+function introEnd(tour){if(!V.intro)return;(V.podHide||[]).forEach(o=>o.visible=true);clearTimeout(V.introAuto);const el=$("#v3intro");if(el)el.classList.remove("on");$("#v3").classList.remove("intro");const s=V.scene;
+  const swap=()=>{if(V.podium){s.remove(V.podium);V.podium=null}if(V.skyBg)s.background=V.skyBg;if(V.skyFog)s.fog=V.skyFog};
+  V.intro=null;if(!tour){swap();return}
+  const t=V.tour;if(!t){swap();setTour(true);return}
+  const P=t.curve.getPointAt(0),A=t.curve.getPointAt(Math.min(1,1.2/t.L));{const I0=V.introC;if(I0)V.ctl.target.set(I0.x,1.2,I0.z)}
+  // fly low over the garden to the door, then hand over to the tour
+  const mid=[P.x+(V.cam.position.x-P.x)*.35,Math.max(3,P.y+2.5),P.z+(V.cam.position.z-P.z)*.35];
+  flyTo(mid,[A.x,A.y,A.z],1.6,()=>{swap();flyTo([P.x,P.y,P.z],[A.x,A.y,A.z],1.4,()=>setTour(true))});
 }
 function realLevel(k){
   V.rlv=k;document.querySelectorAll("#v3modes .tg").forEach(b=>{if(b.dataset.m.startsWith("rl:"))b.setAttribute("aria-pressed",b.dataset.m==="rl:"+k)});
@@ -242,8 +278,8 @@ function facadeTex(cols){
 }
 async function openSite(){
   v3ui("Résidence Jacaranda 1 en 3D","Maquette d'après le plan de masse du promoteur · disposition indicative",[["sv:corner","Angle",true],["sv:street","Rue"],["sv:facade","Façade"],["sv:park","Le patio"],["sv:air","Vue aérienne"],["dn",'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span>Nuit</span>']],"Glissez pour tourner · touchez un bloc pour voir ses logements");
-  $("#v3load").style.display="grid";$("#v3load").textContent="Construction de la résidence…";
-  try{await load3()}catch(e){$("#v3load").textContent="La 3D n'a pas pu se charger. Vérifiez la connexion internet.";return}
+  showLoad("Construction de la résidence",.05);
+  try{await load3()}catch(e){setLoad("La 3D n'a pas pu se charger. Vérifiez la connexion internet.",-1);return}
   v3init();v3clear();const T=THREE,s=V.scene;
   s.fog=new T.Fog(0xdde4e8,160,620);$("#v3").classList.add("realm");if(V.env)s.environment=V.env;
   const hemi=new T.HemisphereLight(0xcfe0f5,0x9c8f75,V.env?.18:.55);s.add(hemi);
@@ -255,7 +291,7 @@ async function openSite(){
   $("#v3labs").innerHTML=V.site.map(o=>{const us=H.units().filter(u=>u.bloc===o.b),ok=us.filter(u=>H.status(u)==="dispo").length;return `<button class="lab" data-lb="${o.b}"><b>Bloc ${o.b}</b><small><i></i>${ok} dispo.</small></button>`}).join("");document.querySelectorAll("#v3labs .lab").forEach(l=>{l.onclick=()=>siteFocus(l.dataset.lb)});siteMap(info);
   V.cam.fov=50;V.cam.near=.1;V.cam.far=1500;V.cam.updateProjectionMatrix();V.ctl.minDistance=2;V.ctl.maxDistance=320;V.ctl.maxPolarAngle=Math.PI/2.03;V.ctl.enabled=true;
   {const v=info.views.corner;V.cam.position.set(-260,190,-330);V.ctl.target.set(0,0,0);V.ctl.update();setTimeout(()=>flyTo(v[0],v[1],4.2),200);document.querySelectorAll('#v3modes .tg[data-m="sv:corner"]').forEach(b=>b.setAttribute("aria-pressed",true))}
-  V.ray=new T.Raycaster();V.hot=null;$("#v3load").style.display="none";loop();
+  V.ray=new T.Raycaster();V.hot=null;hideLoad();loop();
 }
 async function loadCars(info,s){
   if(!THREE.GLTFLoader){info.fallbackCars();return}
@@ -294,6 +330,8 @@ function siteMapCam(){const g=document.getElementById("mmcam");if(!g||!V.mm)retu
 function siteHot(b){V.hot=b;V.site.forEach(o=>o.meshes.forEach(m=>{m.material.opacity=o.b===b?.16:0}));document.querySelectorAll(".lab").forEach(l=>l.classList.toggle("hot",l.dataset.lb===b));document.querySelectorAll(".mm-b").forEach(r=>r.classList.toggle("hot",r.dataset.b===b))}
 function siteLabels(){const c=$("#v3c"),w=c.clientWidth,h=c.clientHeight;V.site.forEach(o=>{const p=o.pos.clone().project(V.cam),el=document.querySelector(`.lab[data-lb="${o.b}"]`);if(!el)return;el.style.left=((p.x+1)/2*w)+"px";el.style.top=((1-p.y)/2*h)+"px";el.style.display=p.z<1?"block":"none"})}
 function close3D(){$("#v3").classList.remove("on");cancelAnimationFrame(V.raf);H.onClose()}
-export function handleModeClick(m){const k=m.dataset.m;if(k==="tour"){setTour(true)}else if(k==="walk"){setWalk(true)}else if(k==="orbit"){if(V.touring)setTour(false);setWalk(false)}else if(k.startsWith("rl:"))realLevel(k.slice(3));else if(k.startsWith("sv:"))siteView(k.slice(3));else if(k==="dn")siteNight(!V.night);else if(k.startsWith("lv:")){buildUnit(V.cur.u,k.slice(3))}}
+export function handleModeClick(m){const k=m.dataset.m;if(V.intro){introEnd(k==="tour");if(k==="tour")return}if(k==="tour"){setTour(true)}else if(k==="walk"){setWalk(true)}else if(k==="orbit"){if(V.touring)setTour(false);setWalk(false)}else if(k.startsWith("rl:"))realLevel(k.slice(3));else if(k.startsWith("sv:"))siteView(k.slice(3));else if(k==="dn")siteNight(!V.night);else if(k.startsWith("lv:")){buildUnit(V.cur.u,k.slice(3))}}
 export const isOpen=()=>!!$("#v3")?.classList.contains("on");
+// warm the cache in idle time so the 3D opens fast: scripts, the A0-1 model and its furniture
+export function prefetch3D(){try{load3().catch(()=>{});const low={priority:"low"};fetch(asset(REAL["A0-1"]),low).catch(()=>{});["GlamVelvetSofa","SheenChair","GlassVaseFlowers","LightsPunctualLamp","DiffuseTransmissionPlant","SheenWoodLeatherSofa"].forEach(n=>fetch(asset("models/"+n+".glb"),low).catch(()=>{}))}catch(e){}}
 export { open3D, openReal, openSite, close3D, REAL, load3 };

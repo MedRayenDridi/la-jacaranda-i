@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { isOpen } from "../three/viewer.js";
+import { isOpen, prefetch3D } from "../three/viewer.js";
 import Words from "./Words.jsx";
 import { m2, dt, price } from "../lib/format.js";
 
@@ -59,7 +59,7 @@ export default function JourneyLive({ onFail, onUnits, onSite, onReal, onUnit, h
     window.addEventListener("resize", onResize);
     import("../three/villaScene.js").then(({ createVillaScene }) => {
       if (!alive) return;
-      try { scene = createVillaScene(canvas.current); dirty = true; paint(cur); setReady(true); } catch (e) { onFail(); }
+      try { scene = createVillaScene(canvas.current); dirty = true; paint(cur); setReady(true); requestAnimationFrame(() => window.__bootDone && window.__bootDone()); const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1)); setTimeout(() => idle(() => prefetch3D()), 3500); } catch (e) { window.__bootDone && window.__bootDone(); onFail(); }
     }).catch(() => onFail());
     raf = requestAnimationFrame(loop);
     return () => { alive = false; document.body.classList.remove("hero-light"); cancelAnimationFrame(raf); window.removeEventListener("resize", onResize); scene && scene.dispose(); };

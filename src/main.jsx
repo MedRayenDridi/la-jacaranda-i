@@ -11,3 +11,6 @@ import "./styles/viewer3d.css";
 import "./styles/journey-images.css";
 
 createRoot(document.getElementById("root")).render(<StrictMode><App /></StrictMode>);
+
+// non-home routes / no WebGL: drop the boot screen once React has painted
+setTimeout(() => { if (!/^#?\/?$|accueil/.test(location.hash) || !document.querySelector(".fm-live canvas")) window.__bootDone && window.__bootDone(); }, 1500);

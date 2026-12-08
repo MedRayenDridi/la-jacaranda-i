@@ -6,8 +6,23 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Jacaranda 1, Chotrana 1, La Soukra : appartements S+1 à S+3 et duplex avec jardin. Plans, prix, disponibilités et visite 3D.">
 <title>Jacaranda 1 · Chotrana 1, La Soukra</title>
+<style>
+#boot{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#efeeeb;color:#151515;transition:opacity .7s ease,visibility .7s}
+#boot.out{opacity:0;visibility:hidden}
+#boot .b{display:flex;flex-direction:column;align-items:center;gap:14px;width:min(300px,76vw);font-family:ui-monospace,Menlo,monospace}
+#boot svg{width:150px;fill:none;stroke:#151515;stroke-width:1;stroke-dasharray:1;stroke-dashoffset:1;animation:bd 2.4s cubic-bezier(.6,0,.2,1) infinite alternate}
+@keyframes bd{to{stroke-dashoffset:0}}
+#boot p{margin:6px 0 0;font-size:11px;letter-spacing:.42em;text-transform:uppercase}
+#boot small{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#777}
+#boot i{display:block;width:100%;height:1px;background:#cfcdc7;position:relative;overflow:hidden}
+#boot i:after{content:"";position:absolute;inset:0;background:#151515;transform-origin:0 50%;animation:bb 2.2s cubic-bezier(.3,0,.2,1) infinite}
+@keyframes bb{0%{transform:scaleX(0)}60%{transform:scaleX(.85)}100%{transform:scaleX(1);opacity:0}}
+@media(prefers-reduced-motion:reduce){#boot svg,#boot i:after{animation:none;stroke-dashoffset:0}}
+</style>
 </head>
 <body>
+<div id="boot" aria-hidden="true"><div class="b"><svg viewBox="0 0 160 90"><path pathLength="1" d="M8 82H152M18 82V40H142V82M18 40l4-6H138l4 6M30 82V58M130 82V58M70 82V62a10 10 0 0 1 20 0V82M38 52h12v12H38zM110 52h12v12h-12zM24 34V22H136V34M40 22V14H120V22M52 30h56"/></svg><p>Jacaranda 1</p><i></i><small>Chotrana 1 · La Soukra</small></div></div>
+<script>window.__bootDone=function(){var b=document.getElementById("boot");if(b&&!b.classList.contains("out")){b.classList.add("out");setTimeout(function(){b.remove()},800)}};setTimeout(window.__bootDone,9000);</script>
 <div id="root"></div>
 <script type="module" src="/src/main.jsx"></script>
 </body>

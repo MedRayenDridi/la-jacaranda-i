@@ -15,7 +15,8 @@ function Viewer3D({ onClose }) {
       <div id="v3labs" />
       <div className="v3card" id="v3card" aria-live="polite" />
       <div className="v3map" id="v3map" />
-      <div className="load" id="v3load">Chargement de la 3D…</div>
+      <div className="load" id="v3load"><div className="ld"><svg className="ld-svg" viewBox="0 0 160 90" aria-hidden="true"><path pathLength="1" d="M8 82H152M18 82V40H142V82M18 40l4-6H138l4 6M30 82V58M130 82V58M70 82V62a10 10 0 0 1 20 0V82M38 52h12v12H38zM110 52h12v12h-12zM24 34V22H136V34M40 22V14H120V22M52 30h56" /></svg><p className="ld-k">Jacaranda 1</p><p className="ld-t">Chargement de la 3D</p><div className="ld-bar"><i /></div><span className="ld-pc">00 %</span></div></div>
+      <div className="v3intro" id="v3intro" />
       <div className="bar">
         <div><h3 id="v3t">Vue 3D</h3><div className="sub" id="v3s" /></div>
         <div className="grp" id="v3modes" />
