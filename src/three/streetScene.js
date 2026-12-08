@@ -185,7 +185,7 @@ export function createStreetScene(canvas, opts = {}) {
   // ——— trees along the pavements: jacarandas and date palms, alternating
   const canopyColor = (g, c1, c2) => {
     const n = g.attributes.position.count, cols = new Float32Array(n * 3), a = new THREE.Color(c1), b = new THREE.Color(c2), t = new THREE.Color();
-    const pos = g.attributes.position; for (let i = 0; i < n; i++) { const sh = 0.62 + 0.38 * clamp(pos.getY(i) * 0.5 + 0.5); t.copy(a).lerp(b, r() * 0.6 + clamp(pos.getY(i)) * 0.4).multiplyScalar(sh); cols[i * 3] = t.r; cols[i * 3 + 1] = t.g; cols[i * 3 + 2] = t.b; }
+    const pos = g.attributes.position, seed = r() * 50; for (let i = 0; i < n; i++) { const X = pos.getX(i), Y = pos.getY(i), Z = pos.getZ(i); const nz = 0.5 + 0.5 * Math.sin(X * 5.3 + seed) * Math.sin(Z * 4.7 + seed * 1.3) * Math.cos(Y * 3.9); const sh = 0.6 + 0.4 * clamp(Y * 0.5 + 0.5); t.copy(a).lerp(b, nz * 0.6 + clamp(Y) * 0.4).multiplyScalar(sh); cols[i * 3] = t.r; cols[i * 3 + 1] = t.g; cols[i * 3 + 2] = t.b; }
     g.setAttribute("color", new THREE.BufferAttribute(cols, 3)); return g;
   };
   function blob() {
@@ -195,7 +195,7 @@ export function createStreetScene(canvas, opts = {}) {
     g.computeVertexNormals(); g = g.toNonIndexed(); g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); return g;
   }
   function clump() {
-    let g = new THREE.IcosahedronGeometry(1, 2); g.deleteAttribute("normal"); g.deleteAttribute("uv"); g = mergeVertices(g);
+    let g = new THREE.IcosahedronGeometry(1, 3); g.deleteAttribute("normal"); g.deleteAttribute("uv"); g = mergeVertices(g);
     const p = g.attributes.position, o = r() * 10;
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const k = 1 + 0.12 * Math.sin(x * 3.1 + o) * Math.sin(z * 2.9 + o) - (y < -0.3 ? 0.25 * (-0.3 - y) : 0); p.setXYZ(i, x * k, y * k, z * k); }
     g.computeVertexNormals(); g = g.toNonIndexed(); g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); return g;
