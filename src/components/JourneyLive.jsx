@@ -24,8 +24,7 @@ export default function JourneyLive({ onFail, onUnits, onSite, onReal, onUnit, h
     const capOn = CAPS.map(() => false); let outOn = false;
     const progress = () => { const el = root.current; if (!el) return 0; const r = el.getBoundingClientRect(), t = el.offsetHeight - window.innerHeight; return clamp(-r.top / Math.max(t, 1)); };
     const paint = (p) => {
-      if (paper.current) { const d = 1 - clamp(Math.abs(p - 0.155) / 0.022); paper.current.style.opacity = ease(d); }
-      if (scene) { scene.draw(p); document.body.classList.toggle("hero-light", p < 0.155); }
+      if (scene) { scene.draw(p); document.body.classList.toggle("hero-light", p < 0.16); }
       const io = 1 - ease(clamp(p / 0.07));
       if (intro.current) { intro.current.style.opacity = io; intro.current.style.transform = `translateY(${-(1 - io) * 40}px)`; intro.current.style.visibility = io > 0.01 ? "visible" : "hidden"; }
       const oOn = outOn ? p > 0.9 : p > 0.92;
@@ -71,7 +70,6 @@ export default function JourneyLive({ onFail, onUnits, onSite, onReal, onUnit, h
       <div className="fm-stage">
         <canvas ref={canvas} className={"fm-canvas" + (ready ? " on" : "")} aria-hidden="true" />
         <div className="fm-grade" aria-hidden="true" />
-        <div className="fm-paper" ref={paper} aria-hidden="true" />
         <div className="fm-ui">
           <div className={"fm-intro" + (enter ? " on" : "")} ref={intro}>
             <p className="fm-kick">Résidence — Chotrana 1, La Soukra</p>
