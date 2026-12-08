@@ -2,6 +2,13 @@
 // Inside Claude the shared database is used, so every device sees the same statuses.
 // Anywhere else (GitHub Pages, local dev) the app runs as a demo: changes stay in this browser.
 const KEY = "jac-status-demo";
+// Statuses confirmed by the sales office. They show everywhere (public site included);
+// an entry saved later in Gestion for the same unit takes precedence.
+export const BASE = {
+  "E0-1": { status: "reserve" },
+  "H0-4": { status: "reserve" },
+  "G0-1": { status: "reserve" },
+};
 
 // Claude injects window.claude shortly after the page starts; give it a moment before falling back to the demo.
 export function connectStore(onData, onState) {
@@ -22,7 +29,7 @@ function connectWith(claude, onData, onState, api) {
     let data = {};
     try { data = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { data = {}; }
     onState({ kind: "demo", text: "Mode démo" });
-    onData(data);
+    onData({ ...BASE, ...data });
     return Object.assign(api, {
       canWrite: true,
       async save(id, body) {
@@ -30,7 +37,7 @@ function connectWith(claude, onData, onState, api) {
         try { cur = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { cur = {}; }
         cur[id] = body;
         localStorage.setItem(KEY, JSON.stringify(cur));
-        onData({ ...cur });
+        onData({ ...BASE, ...cur });
       },
     });
   }
@@ -47,7 +54,7 @@ function connectWith(claude, onData, onState, api) {
       const n = {};
       snap.docs.forEach((d) => { if (d.exists) n[d.id] = d.data(); });
       if (!snap.metadata.fromCache) { clearTimeout(timer); onState({ kind: "live", text: "Statuts à jour ✓" }); }
-      onData(n);
+      onData({ ...BASE, ...n });
     }, () => { clearTimeout(timer); onState({ kind: "error", text: "Statuts indisponibles" }); });
   });
 }
