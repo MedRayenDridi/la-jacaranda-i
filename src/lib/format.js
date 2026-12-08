@@ -8,7 +8,7 @@ export const LV = { RDC: "Rez-de-chaussée", "Etage 1": "1er étage", "Etage 2":
 // duplex split of the total surface between ground and first floor, used to scale the 3D plans
 export const DUP = { "235.96": [93.6, 104.85], "235.84": [93.5, 104.85], "240.89": [91, 111.6], "235.3": [85.5, 112.4], "131.5": [54, 56.6], "236.14": [86.1, 112.5], "219.19": [71.35, 113] };
 // units with a furnished, hand-modelled 3D visit
-export const REAL = { "A0-1": "real/A0-1.json" };
+export const REAL = { "A0-1": "real/A0-1.json?v=" + __BUILD__ };
 
 const nfmt = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
 const m2fmt = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
