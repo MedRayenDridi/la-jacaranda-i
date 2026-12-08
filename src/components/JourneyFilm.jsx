@@ -119,10 +119,10 @@ export default function JourneyFilm({ manifest, onFail, onUnits, onSite, availab
 
         <div className="fm-ui">
           <div className={"fm-intro" + (enter ? " on" : "")} ref={intro}>
-            <p className="fm-kick">Chotrana 1 · La Soukra · Tunis</p>
-            <h1><Words start={1}>La Jacaranda <span className="acc">I</span></Words></h1>
+            <p className="fm-kick">Chotrana 1, La Soukra</p>
+            <h1><Words start={1}>La Jacaranda I</Words></h1>
             <p className="fm-lead">Huit blocs blancs sous les jacarandas. Des appartements du S+1 au S+3, des duplex avec jardin et piscine.</p>
-            <div className="fm-cta"><button className="btn pri" onClick={onUnits}>Voir les logements <span className="arr" aria-hidden="true">→</span></button><button className="btn ghost" onClick={onSite}>Maquette 3D libre</button></div>
+            <div className="fm-cta"><button className="btn pri" onClick={onUnits}>Voir les logements</button><button className="btn ghost" onClick={onSite}>Maquette 3D libre</button></div>
           </div>
 
           {CAPS.map((c, k) => (
@@ -137,7 +137,7 @@ export default function JourneyFilm({ manifest, onFail, onUnits, onSite, availab
             <p className="fm-kick">Le soir</p>
             <h2><Words>Et le soir, les lumières s'allument.</Words></h2>
             <p className="fm-lead">{available} logements encore disponibles{from ? `, à partir de ${from}` : ""}. Plans, prix et visite 3D de chacun.</p>
-            <div className="fm-cta"><button className="btn pri" onClick={onUnits}>Choisir mon logement <span className="arr" aria-hidden="true">→</span></button><button className="btn ghost" onClick={onSite}>Explorer la maquette</button></div>
+            <div className="fm-cta"><button className="btn pri" onClick={onUnits}>Choisir mon logement</button><button className="btn ghost" onClick={onSite}>Explorer la maquette</button></div>
           </div>
 
           <div className="fm-foot">

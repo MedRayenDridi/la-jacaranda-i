@@ -51,7 +51,7 @@ export default function UnitDialog({ unit: u, ext, status, record, gestion, stor
         </div>
         <div className="db">
           <div>
-            {REAL[u.id] && <button className="realcta" onClick={() => onReal(u)}><img src={asset("img/ext/" + front.src)} alt="" /><span><b>Visite du logement meublé</b><small>Entrez et parcourez chaque pièce en 3D</small></span><em>Ouvrir →</em></button>}
+            {REAL[u.id] && <button className="realcta" onClick={() => onReal(u)}><img src={asset("img/ext/" + front.src)} alt="" /><span><b>Visite du logement meublé</b><small>Entrez et parcourez chaque pièce en 3D</small></span><em>Ouvrir</em></button>}
             {u.imgs.length ? (
               <>
                 {u.imgs.length > 1 && <div className="tabs" role="tablist">{u.imgs.map((i, k) => <button key={i.src} role="tab" aria-selected={k === lv} onClick={() => setLv(k)}>{i.label}</button>)}</div>}

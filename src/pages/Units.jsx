@@ -23,7 +23,7 @@ export default function Units({ units, ext, status, store, gestion, filters, set
   const day = ext[1] || ext[0];
   return (
     <div className="wrap vw">
-      <div className="vh"><div><div className="idx">Catalogue <span>— {units.length} logements</span></div><h2 className="h2">Les logements</h2></div><p>Prix indicatifs calculés sur la surface totale, jardin compris. Touchez un logement pour voir ses plans, le détail du prix et la visite 3D.</p></div>
+      <div className="vh"><div><h2 className="h2">Les logements</h2></div><p>{units.length} logements répartis sur huit blocs. Prix indicatifs calculés sur la surface totale, jardin compris. Touchez un logement pour voir ses plans, le détail du prix et la visite 3D.</p></div>
       <div className="filters">
         <div className="q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg><input value={f.q} onChange={set("q")} type="search" placeholder="Code du logement, ex. A2-2" aria-label="Rechercher" /></div>
         <select value={f.bloc} onChange={set("bloc")} aria-label="Bloc"><option value="">Tous les blocs</option>{blocs.map((b) => <option key={b} value={b}>Bloc {b}</option>)}</select>
@@ -57,7 +57,7 @@ export default function Units({ units, ext, status, store, gestion, filters, set
                   <li><Ic k="stair" />{isDu(u) ? "RDC + 1er" : LV[u.floor].replace("Rez-de-chaussée", "RDC")}</li>
                   {u.garden > 0 && <li><Ic k="leaf" />{m2(u.garden)} m²</li>}
                 </ul>
-                <div className="pz"><small>Prix indicatif</small><span className="pr">{dt(price(u))}</span><span className="go" aria-hidden="true">→</span></div>
+                <div className="pz"><small>Prix indicatif</small><span className="pr">{dt(price(u))}</span></div>
                 {gestion && x.client && <div className="cl">Client : {x.client}</div>}
               </div>
             </button>

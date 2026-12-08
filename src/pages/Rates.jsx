@@ -4,7 +4,7 @@ export default function Rates({ units, status }) {
   const ok = units.filter((u) => status(u) === "dispo");
   return (
     <div className="wrap vw">
-      <div className="vh"><div><div className="kicker">Gestion</div><h2 className="h2">Grille tarifaire</h2></div><p>Prix = surface totale × prix au m² du type, plus jardin × 1 500 DT. Parking sous-sol en option.</p></div>
+      <div className="vh"><div><h2 className="h2">Grille tarifaire</h2></div><p>Prix = surface totale × prix au m² du type, plus jardin × 1 500 DT. Parking sous-sol en option.</p></div>
       <div className="tblw"><table>
         <thead><tr><th>Type</th><th className="n">Prix au m²</th><th className="n">Logements</th><th className="n">Disponibles</th><th className="n">Valeur disponible</th></tr></thead>
         <tbody>{Object.entries(RATES).map(([k, r]) => { const l = units.filter((u) => u.type === k), o = l.filter((u) => status(u) === "dispo");
