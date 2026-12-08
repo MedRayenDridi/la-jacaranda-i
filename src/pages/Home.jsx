@@ -16,14 +16,14 @@ const FEATURES = [
 ];
 const GALLERY = [[0, "w", "La façade sur rue, d'un bout à l'autre du bloc"], [1, "h", "L'angle d'un bloc et sa terrasse"], [4, "h", "Façade côté rue"], [3, "t", "La rue intérieure, en journée"], [2, "t", "La même rue, le soir"]];
 
-export default function Home({ units, ext, status, onType, onSite, onReal, onImage }) {
+export default function Home({ units, ext, status, onType, onSite, onReal, onImage, onUnit }) {
   const ok = units.filter((u) => status(u) === "dispo");
   const from = units.length ? Math.min(...(ok.length ? ok : units).map(price)) : 0;
   useReveal([units.length]);
   useMotion([units.length, ext.length]);
   return (
     <>
-      <Journey onUnits={() => go("logements")} onSite={onSite} available={ok.length} from={from ? dt(from) : ""} />
+      <Journey onUnits={() => go("logements")} onSite={onSite} onReal={onReal} onUnit={onUnit} hero={units.find((u) => u.id === "A0-1")} heroOk={(u) => status(u) === "dispo"} available={ok.length} from={from ? dt(from) : ""} />
 
       <section className="sec"><div className="wrap">
         <div className="statement">

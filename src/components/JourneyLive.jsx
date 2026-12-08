@@ -1,19 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import { isOpen } from "../three/viewer.js";
 import Words from "./Words.jsx";
+import { m2, dt, price } from "../lib/format.js";
 
 /* The arrival, drawn live from a light 3D scene made for it (three/streetScene.js): the camera follows the
    scroll with a little inertia, and the day turns to evening on the way. Same overlay as the film. */
 const CAPS = [
-  { at: [0.19, 0.3], n: "01", tag: "L'arrivée", title: "Une rue plantée", text: "Palmiers et jacarandas en fleur le long des trottoirs.", pos: "l" },
-  { at: [0.38, 0.5], n: "02", tag: "Les façades", title: "Pilastres et corniches", text: "Huit blocs blancs, menuiseries bronze, entrées en arc.", pos: "r" },
-  { at: [0.57, 0.67], n: "03", tag: "Le dernier niveau", title: "Les terrasses", text: "Au deuxième étage, sous les pergolas.", pos: "lt" },
-  { at: [0.72, 0.83], n: "04", tag: "Fin de journée", title: "L'heure dorée", text: "Les façades prennent la lumière du soir.", pos: "r" },
+  { at: [0.2, 0.31], n: "01", tag: "Le séjour", title: "La lumière d'abord", text: "Plain-pied sur le jardin, baies vitrées sur toute la largeur.", pos: "l" },
+  { at: [0.35, 0.46], n: "02", tag: "Cuisine et repas", title: "Un seul volume", text: "Îlot en marbre, table pour six, ouverts sur le séjour.", pos: "r" },
+  { at: [0.55, 0.66], n: "03", tag: "Le jardin", title: "118 m² et la piscine", text: "La plage en bois, de plain-pied avec le séjour.", pos: "lt" },
+  { at: [0.7, 0.8], n: "04", tag: "Le soir", title: "La maison s'allume", text: "Le jardin et la piscine éclairés, la nuit tombée.", pos: "r" },
 ];
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (t) => t * t * (3 - 2 * t);
 
-export default function JourneyLive({ onFail, onUnits, onSite, available, from }) {
+export default function JourneyLive({ onFail, onUnits, onSite, onReal, onUnit, hero, heroOk, available, from }) {
   const root = useRef(null), canvas = useRef(null), label = useRef(null), intro = useRef(null), outro = useRef(null), bar = useRef(null), hint = useRef(null), caps = useRef([]), count = useRef(null);
   const [ready, setReady] = useState(false), [enter, setEnter] = useState(false);
   useEffect(() => { const t = setTimeout(() => setEnter(true), 120); return () => clearTimeout(t); }, []);
@@ -23,7 +24,7 @@ export default function JourneyLive({ onFail, onUnits, onSite, available, from }
     const capOn = CAPS.map(() => false); let outOn = false;
     const progress = () => { const el = root.current; if (!el) return 0; const r = el.getBoundingClientRect(), t = el.offsetHeight - window.innerHeight; return clamp(-r.top / Math.max(t, 1)); };
     const paint = (p) => {
-      if (scene) scene.draw(p);
+      if (scene) { scene.draw(p); document.body.classList.toggle("hero-light", p < 0.155); }
       const io = 1 - ease(clamp(p / 0.07));
       if (intro.current) { intro.current.style.opacity = io; intro.current.style.transform = `translateY(${-(1 - io) * 40}px)`; intro.current.style.visibility = io > 0.01 ? "visible" : "hidden"; }
       const oOn = outOn ? p > 0.9 : p > 0.92;
@@ -56,16 +57,16 @@ export default function JourneyLive({ onFail, onUnits, onSite, available, from }
     };
     const onResize = () => { dirty = true; };
     window.addEventListener("resize", onResize);
-    import("../three/streetScene.js").then(({ createStreetScene }) => {
+    import("../three/villaScene.js").then(({ createVillaScene }) => {
       if (!alive) return;
-      try { scene = createStreetScene(canvas.current); dirty = true; paint(cur); setReady(true); } catch (e) { onFail(); }
+      try { scene = createVillaScene(canvas.current); dirty = true; paint(cur); setReady(true); } catch (e) { onFail(); }
     }).catch(() => onFail());
     raf = requestAnimationFrame(loop);
-    return () => { alive = false; cancelAnimationFrame(raf); window.removeEventListener("resize", onResize); scene && scene.dispose(); };
+    return () => { alive = false; document.body.classList.remove("hero-light"); cancelAnimationFrame(raf); window.removeEventListener("resize", onResize); scene && scene.dispose(); };
   }, [onFail]);
 
   return (
-    <section className="fm fm-live" ref={root} style={{ height: "640vh" }} aria-label="La résidence, de la rue au soir">
+    <section className="fm fm-live" ref={root} style={{ height: "760vh" }} aria-label="Le duplex A0-1, de la maquette au soir">
       <div className="fm-stage">
         <canvas ref={canvas} className={"fm-canvas" + (ready ? " on" : "")} aria-hidden="true" />
         <div className="fm-grade" aria-hidden="true" />
@@ -73,7 +74,7 @@ export default function JourneyLive({ onFail, onUnits, onSite, available, from }
           <div className={"fm-intro" + (enter ? " on" : "")} ref={intro}>
             <p className="fm-kick">Résidence — Chotrana 1, La Soukra</p>
             <h1><Words start={1}>Jacaranda 1</Words></h1>
-            <p className="fm-lead">Huit blocs blancs sous les jacarandas, du S+1 au duplex avec piscine.<br />Faites défiler pour entrer.</p>
+            <p className="fm-lead">Une ligne, toute une maison : le duplex A0-1.<br />Faites défiler pour entrer.</p>
             <div className="fm-cta"><button className="btn pri" onClick={onUnits}>Voir les logements</button><button className="btn ghost" onClick={onSite}>Maquette 3D libre</button></div>
           </div>
           {CAPS.map((c, k) => (
@@ -83,11 +84,18 @@ export default function JourneyLive({ onFail, onUnits, onSite, available, from }
               <p>{c.text}</p>
             </div>
           ))}
-          <div className="fm-intro fm-outro" ref={outro}>
-            <p className="fm-kick">05 / Le soir</p>
-            <h2><Words>Et le soir, les lumières s'allument.</Words></h2>
-            <p className="fm-lead">{available} logements encore disponibles{from ? `, à partir de ${from}` : ""}. Plans, prix et visite 3D de chacun.</p>
-            <div className="fm-cta"><button className="btn pri" onClick={onUnits}>Choisir mon logement</button><button className="btn ghost" onClick={onSite}>Explorer la maquette</button></div>
+          <div className="fm-intro fm-outro fm-spec" ref={outro}>
+            <p className="fm-kick">05 / Le duplex A0-1</p>
+            <h2><Words>Duplex A0-1</Words></h2>
+            {hero && <dl className="fm-dl">
+              <div><dt>Type</dt><dd>Duplex S+3</dd></div>
+              <div><dt>Surface</dt><dd>{m2(hero.surf)} m²</dd></div>
+              <div><dt>Jardin</dt><dd>{m2(hero.garden)} m²</dd></div>
+              <div><dt>Sous-sol</dt><dd>{m2(hero.ssol || 0)} m²</dd></div>
+              <div><dt>Statut</dt><dd>{heroOk && heroOk(hero) ? "Disponible" : "Réservé"}</dd></div>
+              <div><dt>Prix indicatif</dt><dd>{dt(price(hero))}</dd></div>
+            </dl>}
+            <div className="fm-cta"><button className="btn pri" onClick={() => hero && onUnit ? onUnit(hero.id) : onUnits()}>Voir la fiche</button><button className="btn ghost" onClick={() => onReal ? onReal("A0-1") : onSite()}>Visite 3D meublée</button><button className="btn ghost" onClick={onUnits}>Tous les logements ({available})</button></div>
           </div>
           <div className="fm-foot">
             <span className="fm-count" ref={count} />
