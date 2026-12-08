@@ -451,7 +451,7 @@ export function createVillaScene(canvas, opts = {}) {
   // ——— post: a soft bloom on lamps, fire, pool light and the gold line
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const ao = new GTAOPass(scene, camera, 512, 512); ao.blendIntensity = 0.85; try { ao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.4, thickness: 1.2, scale: 1, samples: 8 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 4, rings: 2, samples: 8 }); } catch (e) {} composer.addPass(ao); ao.enabled = Q.get("ao") !== "0";
+  const ao = new GTAOPass(scene, camera, 512, 512); ao.blendIntensity = 0.85; try { ao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.4, thickness: 1.2, scale: 1, samples: 8 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 4, rings: 2, samples: 8 }); } catch (e) {} composer.addPass(ao); ao.enabled = Q.get("ao") === "1";
   const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.35, 0.55, 1.0); composer.addPass(bloom); const bloomOK = Q.get("bloom") !== "0";
   composer.addPass(new OutputPass());
 
