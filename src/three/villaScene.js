@@ -27,7 +27,7 @@ function speckle(g, w, h, base, amp, n, r) { g.fillStyle = base; g.fillRect(0, 0
 export function createVillaScene(canvas, opts = {}) {
   const r = rng(11);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, opts.maxDpr || 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
@@ -382,7 +382,7 @@ export function createVillaScene(canvas, opts = {}) {
   grassMat.onBeforeCompile = (sh) => { sh.uniforms.uTime = U.uTime; sh.vertexShader = "uniform float uTime;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
     { vec4 ip = instanceMatrix * vec4(0.,0.,0.,1.); float k = position.y / 0.18; transformed.x += sin(uTime * 1.8 + ip.x * 0.9 + ip.z * 0.6) * 0.035 * k * k; transformed.z += cos(uTime * 1.4 + ip.x * 0.5) * 0.025 * k * k; }`); grassMat.userData.sh = sh; };
   const lawnRects = []; { const x0 = px0 - 0.35, x1 = px0 + pw + 0.35, z0 = pz0 - 0.35, z1 = pz0 + pd + 0.35; lawnRects.push([-8.6, 8.3, 18.2, z0 - 8.35], [-8.6, z1, 18.2, 14.45 - z1], [-8.6, z0, x0 + 8.6, z1 - z0], [x1, z0, 9.4 - x1, z1 - z0]); }
-  const GN = 42000, grass = new THREE.InstancedMesh(bladeGeo, grassMat, GN); const gm = new THREE.Matrix4(), gq = new THREE.Quaternion(), gc = new THREE.Color();
+  const GN = 26000, grass = new THREE.InstancedMesh(bladeGeo, grassMat, GN); const gm = new THREE.Matrix4(), gq = new THREE.Quaternion(), gc = new THREE.Color();
   const tot = lawnRects.reduce((a, q) => a + q[2] * q[3], 0);
   for (let i = 0; i < GN; i++) { let t = r() * tot, q = lawnRects[0]; for (const rr of lawnRects) { if (t < rr[2] * rr[3]) { q = rr; break; } t -= rr[2] * rr[3]; } const x = q[0] + r() * q[2], z = q[1] + r() * q[3]; gq.setFromEuler(new THREE.Euler((r() - 0.5) * 0.4, r() * 6.3, (r() - 0.5) * 0.4)); const sc = 0.7 + r() * 0.8; gm.compose(new THREE.Vector3(x, 0.04, z), gq, new THREE.Vector3(sc, sc * (0.8 + r() * 0.6), sc)); grass.setMatrixAt(i, gm); gc.setRGB(0.18 + r() * 0.08, 0.3 + r() * 0.12, 0.1 + r() * 0.05); grass.setColorAt(i, gc); }
   grass.receiveShadow = true; scene.add(grass);
@@ -450,7 +450,7 @@ export function createVillaScene(canvas, opts = {}) {
   // ——— post: a soft bloom on lamps, fire, pool light and the gold line
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const ao = new GTAOPass(scene, camera, 512, 512); ao.blendIntensity = 0.85; try { ao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.4, thickness: 1.2, scale: 1, samples: 12 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 }); } catch (e) {} composer.addPass(ao);
+  const ao = new GTAOPass(scene, camera, 512, 512); ao.blendIntensity = 0.85; try { ao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.4, thickness: 1.2, scale: 1, samples: 8 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 4, rings: 2, samples: 8 }); } catch (e) {} composer.addPass(ao);
   const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.35, 0.55, 1.0); composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
@@ -527,11 +527,15 @@ export function createVillaScene(canvas, opts = {}) {
 
   let W = 0, Hh = 0, lastP = -1;
   function resize() { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; if (w === W && h === Hh) return; W = w; Hh = h; renderer.setSize(w, h, false); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); bloom.resolution.set(w / 2, h / 2); ao.setSize(w, h); camera.aspect = w / h; camera.fov = w / h < 1 ? 58 : 38; camera.updateProjectionMatrix(); lastP = -1; }
-  let pCur = 0, tPrev = performance.now() / 1000;
+  let pCur = 0, tPrev = performance.now() / 1000; const perf = { acc: 0, n: 0 };
+  const maxPR = Math.min(window.devicePixelRatio || 1, opts.maxDpr || 2);
+  const setPR = (pr) => { renderer.setPixelRatio(pr); composer.setPixelRatio(pr); W = 0; resize(); };
   const look = new THREE.Vector3();
   function frame(p) {
     resize();
-    const t = performance.now() / 1000, dt = Math.min(0.05, t - tPrev); tPrev = t; U.uTime.value = t;
+    const t = performance.now() / 1000, rawDt = t - tPrev, dt = Math.min(0.05, rawDt); tPrev = t; U.uTime.value = t;
+    if (rawDt < 0.2) { perf.acc += rawDt; perf.n++; if (perf.n >= 45) { const avg = perf.acc / perf.n; perf.acc = 0; perf.n = 0; const pr = renderer.getPixelRatio();
+      if (avg > 0.0205 && pr > 1.01) { setPR(Math.max(1, pr - 0.25)); } else if (avg < 0.0135 && pr < maxPR - 0.01) { setPR(Math.min(maxPR, pr + 0.25)); } } }
     pCur = p;
     const u = uOf(p); camera.position.copy(cp.getPoint(u)); look.copy(ctg.getPoint(u));
     // a slow breathing drift so the frame is never frozen
