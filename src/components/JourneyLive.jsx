@@ -6,28 +6,30 @@ import { m2, dt, price } from "../lib/format.js";
 /* The arrival, drawn live from a light 3D scene made for it (three/streetScene.js): the camera follows the
    scroll with a little inertia, and the day turns to evening on the way. Same overlay as the film. */
 const CAPS = [
-  { at: [0.2, 0.31], n: "01", tag: "Le séjour", title: "La lumière d'abord", text: "Plain-pied sur le jardin, baies vitrées sur toute la largeur.", pos: "l" },
-  { at: [0.35, 0.46], n: "02", tag: "Cuisine et repas", title: "Un seul volume", text: "Îlot en marbre, table pour six, ouverts sur le séjour.", pos: "r" },
-  { at: [0.55, 0.66], n: "03", tag: "Le jardin", title: "118 m² et la piscine", text: "La plage en bois, de plain-pied avec le séjour.", pos: "lt" },
-  { at: [0.7, 0.8], n: "04", tag: "Le soir", title: "La maison s'allume", text: "Le jardin et la piscine éclairés, la nuit tombée.", pos: "r" },
+  { at: [0.156, 0.242], n: "01", tag: "Le séjour", title: "La lumière d'abord", text: "Plain-pied sur le jardin, baies vitrées sur toute la largeur.", pos: "l" },
+  { at: [0.273, 0.359], n: "02", tag: "Cuisine et repas", title: "Un seul volume", text: "Îlot en marbre, table pour six, ouverts sur le séjour.", pos: "r" },
+  { at: [0.429, 0.515], n: "03", tag: "Le jardin", title: "118 m² et la piscine", text: "La plage en bois, de plain-pied avec le séjour.", pos: "lt" },
+  { at: [0.546, 0.624], n: "04", tag: "Le soir", title: "La maison s'allume", text: "Le jardin et la piscine éclairés, la nuit tombée.", pos: "r" },
 ];
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (t) => t * t * (3 - 2 * t);
 
 export default function JourneyLive({ onFail, onUnits, onSite, onReal, onUnit, hero, heroOk, available, from }) {
-  const root = useRef(null), paper = useRef(null), canvas = useRef(null), label = useRef(null), intro = useRef(null), outro = useRef(null), bar = useRef(null), hint = useRef(null), caps = useRef([]), count = useRef(null);
+  const root = useRef(null), paper = useRef(null), canvas = useRef(null), label = useRef(null), intro = useRef(null), outro = useRef(null), bar = useRef(null), hint = useRef(null), caps = useRef([]), count = useRef(null), resCard = useRef(null);
   const [ready, setReady] = useState(false), [enter, setEnter] = useState(false);
   useEffect(() => { const t = setTimeout(() => setEnter(true), 120); return () => clearTimeout(t); }, []);
 
   useEffect(() => {
     let scene = null, raf = 0, alive = true, cur = 0, last = performance.now(), dirty = true, wasOpen = false, shownN = "";
-    const capOn = CAPS.map(() => false); let outOn = false;
+    const capOn = CAPS.map(() => false); let outOn = false, resOn = false;
     const progress = () => { const el = root.current; if (!el) return 0; const r = el.getBoundingClientRect(), t = el.offsetHeight - window.innerHeight; return clamp(-r.top / Math.max(t, 1)); };
     const paint = (p) => {
-      if (scene) { scene.draw(p); document.body.classList.toggle("hero-light", p < 0.16); }
+      if (scene) { scene.draw(p); document.body.classList.toggle("hero-light", p < 0.125); }
       const io = 1 - ease(clamp(p / 0.07));
       if (intro.current) { intro.current.style.opacity = io; intro.current.style.transform = `translateY(${-(1 - io) * 40}px)`; intro.current.style.visibility = io > 0.01 ? "visible" : "hidden"; }
-      const oOn = outOn ? p > 0.9 : p > 0.92;
+      const oOn = outOn ? p > 0.69 && p < 0.79 : p > 0.705 && p < 0.775;
+      const rOn = resOn ? p > 0.93 : p > 0.945;
+      if (rOn !== resOn && resCard.current) { resOn = rOn; resCard.current.classList.toggle("on", rOn); }
       if (oOn !== outOn && outro.current) { outOn = oOn; outro.current.classList.toggle("on", oOn); }
       if (hint.current) hint.current.style.opacity = 1 - clamp(p / 0.02);
       let n = "", title = "";
@@ -66,7 +68,7 @@ export default function JourneyLive({ onFail, onUnits, onSite, onReal, onUnit, h
   }, [onFail]);
 
   return (
-    <section className="fm fm-live" ref={root} style={{ height: "760vh" }} aria-label="Le duplex A0-1, de la maquette au soir">
+    <section className="fm fm-live" ref={root} style={{ height: "980vh" }} aria-label="Le duplex A0-1, de la maquette au soir, puis toute la résidence">
       <div className="fm-stage">
         <canvas ref={canvas} className={"fm-canvas" + (ready ? " on" : "")} aria-hidden="true" />
         <div className="fm-grade" aria-hidden="true" />
@@ -96,6 +98,17 @@ export default function JourneyLive({ onFail, onUnits, onSite, onReal, onUnit, h
               <div><dt>Prix indicatif</dt><dd>{dt(price(hero))}</dd></div>
             </dl>}
             <div className="fm-cta"><button className="btn pri" onClick={() => hero && onUnit ? onUnit(hero.id) : onUnits()}>Voir la fiche</button><button className="btn ghost" onClick={() => onReal ? onReal("A0-1") : onSite()}>Visite 3D meublée</button><button className="btn ghost" onClick={onUnits}>Tous les logements ({available})</button></div>
+          </div>
+          <div className="fm-intro fm-outro fm-spec fm-res" ref={resCard}>
+            <p className="fm-kick">06 / La résidence</p>
+            <h2><Words>Huit blocs, un jardin</Words></h2>
+            <p className="fm-lead">Huit blocs reliés en anneau autour de deux patios plantés. Jardins privés et piscines tout autour, parking en sous-sol.</p>
+            <dl className="fm-dl">
+              <div><dt>Blocs</dt><dd>8, de A à H</dd></div>
+              <div><dt>Logements</dt><dd>68</dd></div>
+              <div><dt>Disponibles</dt><dd>{available}</dd></div>
+            </dl>
+            <div className="fm-cta"><button className="btn pri" onClick={onSite}>Explorer la maquette 3D</button><button className="btn ghost" onClick={onUnits}>Tous les logements</button></div>
           </div>
           <div className="fm-foot">
             <span className="fm-count" ref={count} />

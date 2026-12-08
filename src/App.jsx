@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import data from "./data.json";
 import { statusOf, REAL } from "./lib/format.js";
-import { connectStore } from "./lib/store.js";
+import { connectStore, BASE } from "./lib/store.js";
 import { useHashRoute, go } from "./lib/useHash.js";
 import Header from "./components/Header.jsx";
 import Footer from "./components/Footer.jsx";
@@ -21,7 +21,7 @@ export default function App() {
   const units = data.units, ext = data.ext;
   const view = useHashRoute();
   const [gestion, setGestionState] = useState(() => { try { return localStorage.getItem("jac-mode") === "g"; } catch (e) { return false; } });
-  const [records, setRecords] = useState({});
+  const [records, setRecords] = useState(BASE);
   const [sync, setSync] = useState({ kind: "connecting", text: "Connexion…" });
   const [openId, setOpenId] = useState(null);
   const [image, setImage] = useState(null);

@@ -11,6 +11,7 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
+import { buildResidence } from "./residence.js";
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -469,6 +470,10 @@ export function createVillaScene(canvas, opts = {}) {
   const mixL = (a, b, t, k) => tc.copy(a[k]).lerp(b[k], t);
   // apply the reveal to every lit material of the scene once
   { const seen = new Set(); scene.traverse((o) => { if (!o.isMesh && !o.isInstancedMesh) return; for (const m of [].concat(o.material)) { if (!m || seen.has(m) || !m.isMeshStandardMaterial) continue; if (m === M.jac || m === M.fJac || m === M.jacTrunk || m === bpMat) continue; seen.add(m); reveal(m); } }); }
+  // the whole residence around the duplex, for the zoom-out that ends the journey (replaces the generic neighbours)
+  let RES = null;
+  try { if (Q.get("res") !== "0") { RES = buildResidence(M, reveal); scene.add(RES.group); out.visible = false; } } catch (e) { console.warn("residence", e); RES = null; }
+  let resNight = 0;
   let clayOn = null;
   function setClay(on) {
     if (on === clayOn) return; clayOn = on;
@@ -476,7 +481,7 @@ export function createVillaScene(canvas, opts = {}) {
   }
   function setSweep(k) { // 0 = all maquette, 1 = all real
     RV.uRev.value = k <= 0 ? -1e4 : k >= 1 ? 1e4 : lerp(-24, 24, k);
-    out.visible = k > 0.25; ground.visible = k > 0;
+    out.visible = !RES && k > 0.25; if (RES) RES.group.visible = k > 0.25; ground.visible = k > 0;
     skyU.mixReal.value = smooth(0.35, 0.95, k);
     goldLine.visible = spark.visible = k < 0.6; M.lineGold.color.setRGB(1, 0.82, 0.48).multiplyScalar(1 - smooth(0.2, 0.6, k));
     blueprintU.uRev.value = RV.uRev.value;
@@ -502,6 +507,7 @@ export function createVillaScene(canvas, opts = {}) {
     M.poolTile.emissiveIntensity = 1.4 * smooth(0.3, 1, night); poolLight.intensity = 14 * smooth(0.3, 1, night);
     gardenLights.forEach((l) => (l.intensity = 3 * smooth(0.4, 1, night)));
     M.glass.opacity = lerp(0.14, 0.06, night);
+    resNight = smooth(0.25, 0.85, night); if (RES) RES.setNight(resNight);
     if (x >= 1) bakeEnv(x);
   }
 
@@ -526,6 +532,18 @@ export function createVillaScene(canvas, opts = {}) {
   // look index along the scroll
   const lookOf = (p) => p < 0.14 ? 0 : p < 0.2 ? smooth(0.14, 0.2, p) * 1 : p < 0.5 ? 1 : p < 0.62 ? 1 + smooth(0.5, 0.62, p) : p < 0.7 ? 2 + smooth(0.62, 0.7, p) : p < 0.8 ? 3 + smooth(0.7, 0.8, p) : 4;
 
+  // ——— finale: the roof settles back and the camera rises away until the whole residence is in view
+  const SPLIT = 0.78; // the story above plays over [0, SPLIT] of the scroll, the zoom-out over the rest
+  const RC = RES ? RES.centre : new THREE.Vector3(97, 0, -41);
+  const FIN = [
+    [[10.5, 17.5, 9.5], [0.2, 0.8, 0.0]],
+    [[2, 30, 28], [6, 0.5, -4]],
+    [[-26, 70, 66], [RC.x * 0.45, 0, RC.z * 0.45]],
+    [[RC.x - 305, 237, RC.z + 196], [RC.x - 71, 0, RC.z - 64]],
+  ];
+  const fcp = new THREE.CatmullRomCurve3(FIN.map((k) => new THREE.Vector3(...k[0])), false, "centripetal");
+  const fct = new THREE.CatmullRomCurve3(FIN.map((k) => new THREE.Vector3(...k[1])), false, "centripetal");
+  const easeIO = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
   let W = 0, Hh = 0, lastP = -1;
   function resize() { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; if (w === W && h === Hh) return; W = w; Hh = h; renderer.setSize(w, h, false); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); bloom.resolution.set(w / 2, h / 2); ao.setSize(w, h); camera.aspect = w / h; camera.fov = w / h < 1 ? 58 : 38; camera.updateProjectionMatrix(); lastP = -1; }
   let pCur = 0, tPrev = performance.now() / 1000; const perf = { acc: 0, n: 0 };
@@ -538,16 +556,22 @@ export function createVillaScene(canvas, opts = {}) {
     if (rawDt < 0.2) { perf.acc += rawDt; perf.n++; if (perf.n >= 45) { const avg = perf.acc / perf.n; perf.acc = 0; perf.n = 0; const pr = renderer.getPixelRatio();
       if (avg > 0.0205 && pr > 1.01) { setPR(Math.max(1, pr - 0.25)); } else if (avg < 0.0135 && pr < maxPR - 0.01) { setPR(Math.min(maxPR, pr + 0.25)); } } }
     pCur = p;
+    const pAll = p, f = RES ? clamp((pAll - SPLIT) / (1 - SPLIT)) : 0; p = RES ? Math.min(1, pAll / SPLIT) : pAll;
     const u = uOf(p); camera.position.copy(cp.getPoint(u)); look.copy(ctg.getPoint(u));
+    if (f > 0) {
+      const e = easeIO(f); camera.position.copy(fcp.getPoint(e)); look.copy(fct.getPoint(e));
+      if (camera.aspect < 1) camera.position.sub(look).multiplyScalar(1 + 0.45 * e).add(look); // portrait: stand further back
+    }
     // a slow breathing drift so the frame is never frozen
     camera.position.x += Math.sin(t * 0.31) * 0.06; camera.position.y += Math.sin(t * 0.43) * 0.035; look.x += Math.sin(t * 0.27 + 1) * 0.05;
     camera.lookAt(look);
     const sweep = smooth(0.115, 0.205, p); setSweep(sweep); const clay = sweep < 0.02;
-    setLook(sweep < 1 ? sweep : Math.max(1, lookOf(p)));
+    setLook(sweep < 1 ? sweep : Math.max(1, lookOf(p)) - 1.0 * smooth(0.15, 0.75, f));
+    if (f > 0) { scene.fog.near = lerp(40, 300, smooth(0, 0.7, f)); scene.fog.far = lerp(400, 880, smooth(0, 0.7, f)); }
     const g = 0.08 + 0.92 * smooth(0.0, 0.12, p); const n = Math.floor(lineGeo.index.count * g / 6) * 6; lineGeo.setDrawRange(0, n);
     spark.position.copy(lineCurve.getPoint(Math.max(0.001, g))); const sp = 1.3 + Math.sin(t * 4) * 0.25; spark.scale.set(sp, sp, 1);
     // cut-away: the roof lifts and the upper garden facade and terrace slide away
-    const cut = smooth(0.8, 0.93, p);
+    const cut = smooth(0.8, 0.93, p) * (1 - smooth(0.0, 0.32, f));
     roofG.position.y = cut * 9; roofG.visible = cut < 0.99;
     upperFrontG.position.set(0, cut * 1.5, cut * 9); upperFrontG.visible = cut < 0.98;
     upperSlabG.position.set(0, cut * 0.8, cut * 6); upperSlabG.visible = cut < 0.98;
