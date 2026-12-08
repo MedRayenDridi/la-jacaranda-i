@@ -19,7 +19,7 @@ function v3ui(title,sub,modes,hint){
   $("#v3modes").innerHTML=modes.map(m=>`<button class="tg" data-m="${m[0]}" aria-pressed="${!!m[2]}">${m[1]}</button>`).join("");
   $("#v3").classList.add("on");$("#v3").classList.remove("walk","realm");$("#v3labs").innerHTML="";document.body.style.overflow="hidden";
 }
-function v3init(){
+function v3init(){if(location.search.includes("debug3d"))window.__V=V;
   if(V.r)return;const T=THREE;const c=$("#v3c");
   V.r=new T.WebGLRenderer({canvas:c,antialias:true});V.r.setPixelRatio(Math.min(devicePixelRatio,2));
   V.r.shadowMap.enabled=true;V.r.shadowMap.type=T.PCFSoftShadowMap;V.r.outputEncoding=T.sRGBEncoding;V.r.toneMapping=T.ACESFilmicToneMapping;V.r.toneMappingExposure=.82;
@@ -213,10 +213,10 @@ async function openReal(u){
   showLoad("Chargement de la maison",.05);$("#v3").classList.add("realm");
   let M;try{await load3();M=await fetch(asset(REAL[u.id])).then(r=>r.json())}catch(e){setLoad("La 3D n'a pas pu se charger. Vérifiez la connexion internet.",-1);return}
   v3init();v3clear();const T=THREE,s=V.scene;
-  {const c=document.createElement("canvas");c.width=4;c.height=256;const g=c.getContext("2d"),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,"#7fb2de");gr.addColorStop(.55,"#bcd7ec");gr.addColorStop(1,"#eef2ef");g.fillStyle=gr;g.fillRect(0,0,4,256);const bt=new T.CanvasTexture(c);bt.encoding=T.sRGBEncoding;s.background=bt}
-  s.fog=new T.Fog(0xe4ecee,70,170);if(V.env){s.environment=V.env}
-  s.add(new T.HemisphereLight(0xdfeaf5,0xa89c84,V.env?.25:.6));
-  const sun=new T.DirectionalLight(0xffeccc,V.env?1.7:1.5);sun.position.set(-9,15,8);sun.castShadow=true;const sc=sun.shadow.camera;sc.left=sc.bottom=-14;sc.right=sc.top=14;sc.near=1;sc.far=50;sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-.0003;sun.shadow.normalBias=.025;s.add(sun);
+  {const c=document.createElement("canvas");c.width=4;c.height=256;const g=c.getContext("2d"),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,"#5f97cf");gr.addColorStop(.45,"#a9c9e6");gr.addColorStop(.8,"#efd9c0");gr.addColorStop(1,"#f6e2c8");g.fillStyle=gr;g.fillRect(0,0,4,256);const bt=new T.CanvasTexture(c);bt.encoding=T.sRGBEncoding;s.background=bt}
+  s.fog=new T.Fog(0xf0dfca,70,170);V.r.toneMappingExposure=.95;if(V.env){s.environment=V.env}
+  s.add(new T.HemisphereLight(0xeaf0f7,0xc9a77c,V.env?.55:.8));
+  const sun=new T.DirectionalLight(0xffcf96,V.env?2.15:1.9);sun.position.set(-12,11,-9);sun.castShadow=true;const sc=sun.shadow.camera;sc.left=sc.bottom=-14;sc.right=sc.top=14;sc.near=1;sc.far=50;sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-.0003;sun.shadow.normalBias=.025;s.add(sun);
   setLoad("Mise en place des meubles",.5);hookLoading(.5,.95);
   V.real=await window.REAL3D.build(T,s,V.r,M);
   s.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(m=>{if(m&&"envMapIntensity"in m)m.envMapIntensity=Math.min(m.envMapIntensity??1,.4)})});
@@ -233,16 +233,16 @@ function realIntro(u){
   const T=THREE,s=V.scene;V.podHide=[];V.real.groups.ground.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.parameters&&o.geometry.parameters.width>=200){o.visible=false;V.podHide.push(o)}});const box=new T.Box3(),bb=new T.Box3();[V.real.groups.ground,...V.real.groups.L].forEach(g=>{g.updateMatrixWorld(true);g.traverse(o=>{if(o.isMesh&&o.visible){bb.setFromObject(o);const d=bb.getSize(new T.Vector3());if(Math.hypot(d.x,d.z)<70)box.union(bb)}})});const c=box.getCenter(new T.Vector3()),sz=box.getSize(new T.Vector3()),R=Math.hypot(sz.x,sz.z)/2*1.03;
   const g=new T.Group();g.position.set(c.x,0,c.z);s.add(g);V.podium=g;
   const mat=(o)=>new T.MeshStandardMaterial(o);
-  const top=new T.Mesh(new T.CylinderGeometry(R,R*.995,.7,160),mat({color:0xf3f2ee,roughness:.55}));top.position.y=-.43;top.receiveShadow=true;g.add(top);
-  const step=new T.Mesh(new T.CylinderGeometry(R*.94,R*.9,.5,160),mat({color:0xe7e6e1,roughness:.7}));step.position.y=-.95;g.add(step);
+  const top=new T.Mesh(new T.CylinderGeometry(R,R*.995,.7,160),mat({color:0xf6f1e9,roughness:.55}));top.position.y=-.43;top.receiveShadow=true;g.add(top);
+  const step=new T.Mesh(new T.CylinderGeometry(R*.94,R*.9,.5,160),mat({color:0xece4d8,roughness:.7}));step.position.y=-.95;g.add(step);
   const glow=new T.MeshBasicMaterial({color:0xffffff,toneMapped:false});const ring=new T.Mesh(new T.TorusGeometry(R*1.002,.03,10,260),glow);ring.rotation.x=Math.PI/2;ring.position.y=-.02;g.add(ring);
   const vio=new T.MeshBasicMaterial({color:0xb7a6ec,transparent:true,opacity:.85,toneMapped:false});const r2=new T.Mesh(new T.TorusGeometry(R*1.12,.018,8,260),vio);r2.rotation.x=Math.PI/2;r2.position.y=-.75;g.add(r2);V.podRing=r2;
   const r3=new T.Mesh(new T.TorusGeometry(R*1.24,.012,8,260),vio.clone());r3.material.opacity=.45;r3.rotation.x=Math.PI/2;r3.position.y=-1.4;g.add(r3);V.podRing2=r3;
   const sc=document.createElement("canvas");sc.width=sc.height=256;const sg=sc.getContext("2d"),gr=sg.createRadialGradient(128,128,10,128,128,128);gr.addColorStop(0,"rgba(30,28,40,.42)");gr.addColorStop(.55,"rgba(30,28,40,.16)");gr.addColorStop(1,"rgba(30,28,40,0)");sg.fillStyle=gr;sg.fillRect(0,0,256,256);
   const sh=new T.Mesh(new T.PlaneGeometry(R*3.4,R*3.4),new T.MeshBasicMaterial({map:new T.CanvasTexture(sc),transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=-2.6;g.add(sh);
-  const fl=new T.Mesh(new T.CircleGeometry(400,64),mat({color:0xe3e2dd,roughness:1}));fl.rotation.x=-Math.PI/2;fl.position.y=-2.62;g.add(fl);V.podFloor=fl;
+  const fl=new T.Mesh(new T.CircleGeometry(400,64),mat({color:0xe9dfd1,roughness:1}));fl.rotation.x=-Math.PI/2;fl.position.y=-2.62;g.add(fl);V.podFloor=fl;
   // studio light: soft gradient behind, matching haze
-  V.skyBg=s.background;V.skyFog=s.fog;const bc=document.createElement("canvas");bc.width=4;bc.height=256;const bg=bc.getContext("2d"),bgr=bg.createLinearGradient(0,0,0,256);bgr.addColorStop(0,"#f6f5f2");bgr.addColorStop(.6,"#ebeae6");bgr.addColorStop(1,"#dedcd6");bg.fillStyle=bgr;bg.fillRect(0,0,4,256);const bt=new T.CanvasTexture(bc);bt.encoding=T.sRGBEncoding;s.background=bt;s.fog=new T.Fog(0xe3e2dd,R*4,R*9);
+  V.skyBg=s.background;V.skyFog=s.fog;const bc=document.createElement("canvas");bc.width=4;bc.height=256;const bg=bc.getContext("2d"),bgr=bg.createLinearGradient(0,0,0,256);bgr.addColorStop(0,"#f8f2ea");bgr.addColorStop(.6,"#f0e6d9");bgr.addColorStop(1,"#e4d8c8");bg.fillStyle=bgr;bg.fillRect(0,0,4,256);const bt=new T.CanvasTexture(bc);bt.encoding=T.sRGBEncoding;s.background=bt;s.fog=new T.Fog(0xe9dfd1,R*4,R*9);
   V.intro={t:0,R,c,a0:-2.2};V.introC=c;V.ctl.enabled=false;$("#v3").classList.add("intro");
   const el=$("#v3intro");if(el){el.innerHTML=`<p class="k">Duplex ${u.id} · Jacaranda 1</p><h2>${u.id}</h2><dl><div><dt>Type</dt><dd>${typeName(u.type)}</dd></div><div><dt>Surface</dt><dd>${String(u.surf).replace(".",",")} m²</dd></div><div><dt>Jardin</dt><dd>${u.garden} m²</dd></div></dl><div class="a"><button class="go">Entrer dans la maison</button><button class="fr">Visite libre</button></div>`;el.classList.add("on");el.querySelector(".go").onclick=()=>introEnd(true);el.querySelector(".fr").onclick=()=>{introEnd(false);setWalk(true)}}
   V.introAuto=setTimeout(()=>V.intro&&introEnd(true),location.search.includes("nointro")?1e9:14000);

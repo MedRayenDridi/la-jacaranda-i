@@ -51,7 +51,7 @@
     MAT.screen = S({ color: 0x07080a, roughness: .08, metalness: .4 });
     MAT.steel = S({ color: 0xcfd1d3, roughness: .22, metalness: .9 });
     MAT.brass = S({ color: 0xc9a25b, roughness: .28, metalness: .95 });
-    MAT.alu = S({ color: 0x2f3133, roughness: .4, metalness: .7 });
+    MAT.alu = S({ color: 0x2b241e, roughness: .42, metalness: .6 });
     MAT.glass = new T.MeshPhysicalMaterial({ color: 0xdfeef3, roughness: .02, metalness: 0, transmission: 0, transparent: true, opacity: .16, depthWrite: false, envMapIntensity: 1.5 });
     MAT.mirror = S({ color: 0xe8eef0, roughness: .02, metalness: 1 });
     MAT.porcelain = S({ color: 0xffffff, roughness: .08, envMapIntensity: 1.2 });
@@ -107,6 +107,253 @@
   }
 
   /* ---------- furniture: local frame, front faces +z, centre on the floor ---------- */
+  /* ---------- exterior: neoclassical facade, roof terrace and real-looking trees ---------- */
+  // merges many small pieces into one mesh per material (one draw call each)
+  function batcher() {
+    const L = new Map();
+    const put = (m, g) => { if (!L.has(m)) L.set(m, []); L.get(m).push(g); };
+    return {
+      put,
+      box(m, w, h, d, x, y, z) { const g = new T.BoxGeometry(w, h, d); g.translate(x, y, z); put(m, g); },
+      flush(parent, cast = true) {
+        L.forEach((gs, m) => {
+          const all = gs.some(g => !g.index) ? gs.map(g => g.index ? g.toNonIndexed() : g) : gs;
+          const mg = T.BufferGeometryUtils.mergeBufferGeometries(all); gs.forEach(g => g.dispose());
+          if (!mg) return; const o = new T.Mesh(mg, m); o.castShadow = cast && !m.noCast; o.receiveShadow = true; parent.add(o);
+        });
+        L.clear();
+      }
+    };
+  }
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  // foliage cards: lit as part of a rounded crown, not as flat planes (no back-face flip)
+  function foliageMat(map) {
+    const m = new T.MeshStandardMaterial({ map, alphaTest: .5, side: T.DoubleSide, roughness: .88 });
+    m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_begin>", T.ShaderChunk.normal_fragment_begin.replace("normal = normal * faceDirection;", "")); };
+    m.customProgramCacheKey = () => "foliage";
+    return m;
+  }
+  function foliageTex(kind) {
+    const k = "ft" + kind; if (MAT[k]) return MAT[k];
+    const c = cv(256, (g, s) => {
+      g.clearRect(0, 0, s, s);
+      const leaf = (x, y, a, l, w, col) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = col; g.beginPath(); g.ellipse(l / 2, 0, l / 2, w / 2, 0, 0, Math.PI * 2); g.fill(); g.restore(); };
+      const inC = (x, y) => Math.hypot(x - s / 2, y - s / 2) < s * .45;
+      const blob = (n, f) => { for (let i = 0; i < n; i++) { const a = rnd(0, 6.283), r = s * .43 * Math.sqrt(Math.random()); f(s / 2 + Math.cos(a) * r, s / 2 + Math.sin(a) * r, i); } };
+      if (kind === "cypress") { blob(1500, (x, y, i) => leaf(x, y, rnd(0, 6.283), rnd(7, 15), rnd(3, 6), ["#1f3a1c", "#2b4a22", "#365a2a", "#1a3018", "#41662f", "#2f5226"][i % 6])); return; }
+      const greens = kind === "jac" ? ["#5d7a3a", "#6c8a42", "#4d6a31", "#7d9a4c"] : ["#3f6a2c", "#4f7d35", "#5e8c3d", "#355d26", "#6c9a45"];
+      const twigs = kind === "jac" ? 8 : 16;
+      for (let t = 0; t < twigs; t++) {
+        let x = rnd(s * .25, s * .75), y = rnd(s * .25, s * .75), a = rnd(0, 6.283);
+        for (let j = 0; j < 10; j++) { x += Math.cos(a) * 9; y += Math.sin(a) * 9; a += rnd(-.3, .3); if (!inC(x, y)) break; [-1, 1].forEach(sd => leaf(x, y, a + sd * 1.05, kind === "jac" ? rnd(9, 14) : rnd(14, 22), kind === "jac" ? rnd(3, 4.5) : rnd(6, 9), greens[(t + j) % greens.length])); }
+      }
+      if (kind === "jac") {
+        const lil = ["#8e6cc8", "#9d7ed6", "#7c5bb8", "#b096e0", "#6e4fa8", "#a585dc", "#c2acea"];
+        blob(78, (cx, cy, i) => { for (let j = 0; j < 10; j++) { const x = cx + rnd(-11, 11), y = cy + rnd(-11, 11); if (!inC(x, y)) continue; g.fillStyle = lil[(i + j) % lil.length]; g.beginPath(); g.ellipse(x, y, rnd(3, 6), rnd(2.5, 5), rnd(0, 3), 0, 6.283); g.fill(); g.fillStyle = "rgba(70,35,110,.35)"; g.beginPath(); g.arc(x + 1.2, y + 1.2, 1.4, 0, 6.283); g.fill(); } });
+      }
+    });
+    const t = tex(c); t.wrapS = t.wrapT = T.ClampToEdgeWrapping;
+    return (MAT[k] = foliageMat(t));
+  }
+  function card(bt, m, x, y, z, sz, c, bias = .35) {
+    const g = new T.PlaneGeometry(sz, sz); g.rotateX(rnd(0, 6.283)); g.rotateY(rnd(0, 6.283)); g.rotateZ(rnd(0, 6.283)); g.translate(x, y, z);
+    const p = g.attributes.position, n = g.attributes.normal, v = new T.Vector3();
+    for (let i = 0; i < p.count; i++) { v.set(p.getX(i) - c.x, p.getY(i) - c.y + bias, p.getZ(i) - c.z).normalize(); n.setXYZ(i, v.x, v.y, v.z); }
+    bt.put(m, g);
+  }
+  // tapered tube along a curve
+  function tube(bt, m, pts, r0, r1, seg = 10, rad = 8) {
+    const cu = new T.CatmullRomCurve3(pts), g = new T.TubeGeometry(cu, seg, 1, rad, false), p = g.attributes.position, uv = g.attributes.uv, c = new T.Vector3(), L = cu.getLength();
+    for (let i = 0; i < p.count; i++) { const ring = Math.floor(i / (rad + 1)), t = ring / seg; cu.getPointAt(t, c); const r = r0 + (r1 - r0) * t; p.setXYZ(i, c.x + (p.getX(i) - c.x) * r, c.y + (p.getY(i) - c.y) * r, c.z + (p.getZ(i) - c.z) * r); uv.setXY(i, uv.getX(i) * L * 1.5, uv.getY(i)); }
+    g.computeVertexNormals(); bt.put(m, g);
+  }
+  function barkMat() {
+    if (MAT.bark) return MAT.bark;
+    const draw = (g, s, h) => { g.fillStyle = h ? "#808080" : "#5f544b"; g.fillRect(0, 0, s, s); for (let i = 0; i < 160; i++) { const x = rnd(0, s), w = rnd(1, 4); g.fillStyle = h ? (Math.random() < .5 ? "#3a3a3a" : "#c8c8c8") : ["#4c423a", "#71655a", "#3f3730", "#867868"][i % 4]; g.globalAlpha = rnd(.25, .7); g.fillRect(x, rnd(-s, s), w, rnd(s * .3, s)); } g.globalAlpha = 1; };
+    const c = cv(128, (g, s) => draw(g, s, false)), h = cv(128, (g, s) => draw(g, s, true));
+    return (MAT.bark = new T.MeshStandardMaterial({ map: tex(c), normalMap: normalFrom(h, 1.5), roughness: 1 }));
+  }
+  function palmMats() {
+    if (MAT.palmTrunk) return;
+    // trunk: the stacked diamond leaf-bases of a date palm
+    const diamonds = (g, s, colour) => {
+      g.fillStyle = colour ? "#4e3d2d" : "#000"; g.fillRect(0, 0, s, s);
+      for (let r = 0; r < 9; r++) for (let c = -1; c <= 6; c++) {
+        const x = (c + (r % 2) * .5) * s / 6, y = r * s / 8, w = s / 12 - 1;
+        const gr = g.createLinearGradient(x, y - 18, x, y + 18);
+        if (colour) { const b = ["#8a7154", "#9b8261", "#7a6247", "#a38b69"][(r * 7 + c * 3 + 64) % 4]; gr.addColorStop(0, "#5a4632"); gr.addColorStop(.45, b); gr.addColorStop(1, "#6a553e"); }
+        else { gr.addColorStop(0, "#202020"); gr.addColorStop(.45, "#ffffff"); gr.addColorStop(1, "#606060"); }
+        g.fillStyle = gr; g.beginPath(); g.moveTo(x, y - 19); g.lineTo(x + w, y); g.lineTo(x, y + 19); g.lineTo(x - w, y); g.closePath(); g.fill();
+      }
+      if (colour) { g.globalAlpha = .18; for (let i = 0; i < 400; i++) { g.fillStyle = i % 2 ? "#2d2218" : "#b9a27e"; g.fillRect(rnd(0, s), rnd(0, s), rnd(1, 3), rnd(2, 8)); } g.globalAlpha = 1; }
+    };
+    MAT.palmTrunk = new T.MeshStandardMaterial({ map: tex(cv(256, (g, s) => diamonds(g, s, true))), normalMap: normalFrom(cv(256, (g, s) => diamonds(g, s, false)), 3), roughness: .95 });
+    const frond = dry => {
+      const c = document.createElement("canvas"); c.width = 128; c.height = 512; const g = c.getContext("2d"); g.lineCap = "round";
+      const cols = dry ? ["#8d8f52", "#9a9a5c", "#7f8446", "#a7a066", "#857b45"] : ["#4e7a35", "#5c8a3c", "#456d2f", "#6a9545", "#3d6229", "#729c4c"];
+      for (let y = 476; y > 6; y -= 4.5) {
+        const t = 1 - y / 512, L = 58 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.04)), .55) + 3;
+        [-1, 1].forEach(sd => { g.strokeStyle = cols[(Math.random() * cols.length) | 0]; g.lineWidth = rnd(2.2, 3.6); const a = rnd(.5, .75); g.beginPath(); g.moveTo(64, y); g.quadraticCurveTo(64 + sd * L * .5 * Math.cos(a), y - L * .5 * Math.sin(a) + 4, 64 + sd * L * Math.cos(a), y - L * Math.sin(a)); g.stroke(); });
+      }
+      g.strokeStyle = dry ? "#9b8f58" : "#6f7d40"; g.lineWidth = 5; g.beginPath(); g.moveTo(64, 512); g.lineTo(64, 4); g.stroke();
+      const t = tex(c); t.wrapS = t.wrapT = T.ClampToEdgeWrapping;
+      return new T.MeshStandardMaterial({ map: t, alphaTest: .5, side: T.DoubleSide, roughness: .72 });
+    };
+    MAT.frond = frond(false); MAT.frondDry = frond(true);
+    MAT.dates = new T.MeshStandardMaterial({ color: 0xe0962c, roughness: .45 });
+    MAT.stalk = new T.MeshStandardMaterial({ color: 0xd0a24a, roughness: .7 });
+  }
+  // one arching, V-folded frond as a ribbon textured with its leaflets
+  function frondGeo(o, a, e, L, dr, W) {
+    const n = 16, pos = [], uv = [], idx = [];
+    const d = new T.Vector3(Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a)), side = new T.Vector3(-Math.sin(a), 0, Math.cos(a));
+    const at = (t, out) => out.copy(o).addScaledVector(d, L * t).add(new T.Vector3(0, -dr * L * t * t, 0));
+    const P = new T.Vector3(), Q = new T.Vector3(), tg = new T.Vector3(), up = new T.Vector3();
+    for (let i = 0; i <= n; i++) {
+      const t = i / n; at(t, P); if (i < n) { at(t + .02, Q); tg.subVectors(Q, P); } else { at(t - .02, Q); tg.subVectors(P, Q); } tg.normalize();
+      up.crossVectors(side, tg).normalize();
+      const w = W * .5 * Math.pow(Math.sin(Math.PI * (.06 + .9 * t)), .7), sd = side.clone().applyAxisAngle(tg, t * .4);
+      [[-1, 0], [0, .5], [1, 1]].forEach(([k, u]) => { const q = P.clone(); if (k) q.addScaledVector(sd, k * w).addScaledVector(up, w * .42); pos.push(q.x, q.y, q.z); uv.push(u, t); });
+    }
+    for (let i = 0; i < n; i++) { const r = i * 3, s2 = r + 3; idx.push(r, s2, r + 1, r + 1, s2, s2 + 1, r + 1, s2 + 1, r + 2, r + 2, s2 + 1, s2 + 2); }
+    const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  }
+  function makePalm(g, s) {
+    palmMats(); const bt = batcher(), H = rnd(5.4, 6.6) * s, bend = rnd(-.35, .35) * s, bz = rnd(-.2, .2) * s;
+    const tr = new T.CylinderGeometry(.19 * s, .26 * s, H, 18, 30, true); tr.translate(0, H / 2, 0);
+    const p = tr.attributes.position, uv = tr.attributes.uv;
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i), t = y / H, sw = 1 + .38 * Math.exp(-y * 2.4); p.setXYZ(i, p.getX(i) * sw + bend * t * t, y, p.getZ(i) * sw + bz * t * t); uv.setXY(i, uv.getX(i) * 3, uv.getY(i) * H / .4); }
+    tr.computeVertexNormals(); bt.put(MAT.palmTrunk, tr);
+    const top = new T.Vector3(bend, H, bz);
+    const boot = new T.CylinderGeometry(.36 * s, .21 * s, .8 * s, 16, 3); boot.translate(top.x, H - .05 * s, top.z); bt.put(MAT.palmTrunk, boot);
+    const N = 32, crown = top.clone().add(new T.Vector3(0, .3 * s, 0));
+    for (let i = 0; i < N; i++) {
+      const tier = i < 8 ? 0 : i < 21 ? 1 : 2;
+      const e = [1.05, .45, -.1][tier] + rnd(-.15, .15), a = i * 2.39996 + rnd(-.15, .15), L = rnd(2.7, 3.4) * s * (tier === 0 ? .8 : 1), dr = [.22, .5, .75][tier];
+      bt.put(tier === 2 && i % 2 ? MAT.frondDry : MAT.frond, frondGeo(crown, a, e, L, dr, rnd(.85, 1.05) * s));
+    }
+    // dates hanging in four bunches under the crown
+    for (let c = 0; c < 4; c++) {
+      const a = c * 1.5708 + rnd(0, .8), r0 = .32 * s, cx = top.x + Math.cos(a) * r0, cz = top.z + Math.sin(a) * r0;
+      tube(bt, MAT.stalk, [new T.Vector3(top.x + Math.cos(a) * .15 * s, H + .15 * s, top.z + Math.sin(a) * .15 * s), new T.Vector3(cx, H - .05 * s, cz), new T.Vector3(cx + Math.cos(a) * .12 * s, H - .45 * s, cz + Math.sin(a) * .12 * s)], .025 * s, .015 * s, 6, 5);
+      for (let j = 0; j < 26; j++) { const sp = new T.SphereGeometry(.038 * s, 7, 5); sp.scale(1, 1.35, 1); const rr = rnd(.02, .2) * s; const b = rnd(0, 6.283); sp.translate(cx + Math.cos(a) * .1 * s + Math.cos(b) * rr, H - rnd(.15, .7) * s, cz + Math.sin(a) * .1 * s + Math.sin(b) * rr); bt.put(MAT.dates, sp); }
+    }
+    bt.flush(g);
+    return [.7, .7];
+  }
+  function makeJacaranda(g, s) {
+    const bt = batcher(), mB = barkMat(), mJ = foliageTex("jac"), mL = foliageTex("leaf"), tips = [];
+    const tt = new T.Vector3(rnd(-.15, .15) * s, 2.1 * s, rnd(-.15, .15) * s);
+    tube(bt, mB, [new T.Vector3(0, -.05, 0), new T.Vector3(tt.x * .3, 1 * s, tt.z * .3), tt], .19 * s, .12 * s, 8, 9);
+    const nb = 5;
+    for (let i = 0; i < nb; i++) {
+      const a = i / nb * 6.283 + rnd(0, .7), sp = rnd(1.5, 2.3) * s, h = rnd(3.3, 4.3) * s;
+      const mid = new T.Vector3(tt.x + Math.cos(a) * sp * .45, h * .74, tt.z + Math.sin(a) * sp * .45), end = new T.Vector3(tt.x + Math.cos(a) * sp, h, tt.z + Math.sin(a) * sp);
+      tube(bt, mB, [tt.clone().add(new T.Vector3(0, -.2 * s, 0)), mid, end], .1 * s, .035 * s, 8, 7);
+      tips.push(end, mid.clone().lerp(end, .45).add(new T.Vector3(0, .3 * s, 0)));
+      for (let j = 0; j < 2; j++) { const b = a + rnd(-.8, .8), e2 = mid.clone().add(new T.Vector3(Math.cos(b) * .9 * s, rnd(.8, 1.3) * s, Math.sin(b) * .9 * s)); tube(bt, mB, [mid, mid.clone().lerp(e2, .5).add(new T.Vector3(0, .15 * s, 0)), e2], .05 * s, .02 * s, 6, 6); tips.push(e2); }
+    }
+    const cc = { x: tt.x, y: 3.2 * s, z: tt.z };
+    tips.forEach(t => { for (let i = 0; i < 22; i++) { const v = new T.Vector3(rnd(-1, 1), rnd(-.6, .8), rnd(-1, 1)).normalize().multiplyScalar(rnd(.1, .8) * s); card(bt, Math.random() < .76 ? mJ : mL, t.x + v.x, t.y + v.y * .6, t.z + v.z, rnd(.6, .95) * s, cc, .9 * s); } });
+    bt.flush(g);
+    // fallen blossoms on the ground under the crown
+    if (!MAT.petals) { const t = tex(cv(256, (gg, S) => { gg.clearRect(0, 0, S, S); const lil = ["#9d7ed6", "#8e6cc8", "#b096e0", "#7c5bb8"]; for (let i = 0; i < 420; i++) { const a = rnd(0, 6.283), r = S * .48 * Math.pow(Math.random(), .7); gg.globalAlpha = rnd(.5, 1) * (1 - r / (S * .5)); gg.fillStyle = lil[i % 4]; gg.beginPath(); gg.ellipse(S / 2 + Math.cos(a) * r, S / 2 + Math.sin(a) * r, rnd(1.5, 3.5), rnd(1, 2.5), rnd(0, 3), 0, 6.283); gg.fill(); } })); t.wrapS = t.wrapT = T.ClampToEdgeWrapping; MAT.petals = new T.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 }); }
+    const pt = new T.Mesh(new T.PlaneGeometry(5 * s, 5 * s), MAT.petals); pt.rotation.x = -Math.PI / 2; pt.position.y = .015; pt.receiveShadow = true; g.add(pt);
+    return [.6, .6];
+  }
+  function makeCypress(g, s) {
+    const bt = batcher(), m = foliageTex("cypress"), H = rnd(5.8, 6.8) * s, Rr = .55 * s;
+    const prof = y => Rr * Math.pow(Math.sin(Math.PI * Math.min(1, .1 + .9 * y / H)), .75) * (1 - .3 * y / H);
+    if (!MAT.cypCore) MAT.cypCore = new T.MeshStandardMaterial({ color: 0x14260f, roughness: 1 });
+    const pts = []; for (let i = 0; i <= 14; i++) { const y = .35 + i / 14 * (H - .35); pts.push(new T.Vector2(Math.max(.02, prof(y) * .7), y)); }
+    bt.put(MAT.cypCore, new T.LatheGeometry(pts, 14));
+    tube(bt, barkMat(), [new T.Vector3(0, -.05, 0), new T.Vector3(0, .25, 0), new T.Vector3(0, .6, 0)], .09 * s, .07 * s, 2, 7);
+    for (let i = 0; i < 300; i++) { const y = rnd(.45, H - .05), a = rnd(0, 6.283), r = prof(y) * rnd(.78, 1.04); card(bt, m, Math.cos(a) * r, y, Math.sin(a) * r, rnd(.36, .58) * s * (.6 + .4 * prof(y) / Rr), { x: 0, y, z: 0 }, .1); }
+    bt.flush(g);
+    return [.5, .5];
+  }
+  function makeShrub(bt, x, y, z, s) { const m = foliageTex("leaf"); for (let i = 0; i < 12; i++) { const v = new T.Vector3(rnd(-1, 1), rnd(0, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(.05, .32) * s); card(bt, m, x + v.x, y + .25 * s + v.y, z + v.z, rnd(.45, .65) * s, { x, y, z }, .2); } }
+
+  // facade dressing taken from the promoter's renders: rusticated courses, fluted pilasters with capitals,
+  // a floor entablature, deep stepped cornice, moulded window surrounds, lanterns at the doors
+  function facade(M, groups, inside, rt) {
+    if (!MAT.fac) {
+      MAT.fac = new T.MeshStandardMaterial({ color: 0xf5f0e8, roughness: .8, normalMap: MAT.plasterN, normalScale: new T.Vector2(.15, .15) });
+      MAT.joint = new T.MeshStandardMaterial({ color: 0xcfc6b8, roughness: 1 });
+      MAT.bronze = new T.MeshStandardMaterial({ color: 0x2a231d, roughness: .45, metalness: .6 });
+      MAT.lampGlow = new T.MeshStandardMaterial({ color: 0xfff1d6, emissive: 0xffbe6b, emissiveIntensity: 1.6, roughness: .3 });
+    }
+    const y1L = M.levels[1] ? M.levels[1].y0 : rt, cutY = [y1L - .3, rt - .12];
+    const b0 = batcher(), b1 = groups.L[1] ? batcher() : b0, bR = batcher(), pick = y => y < cutY[0] ? b0 : y < cutY[1] ? b1 : bR;
+    const opens = []; M.levels.forEach(lv => lv.open.forEach(o => opens.push({ o, lv })));
+    const ov = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+    const free = (u0, u1, cuts) => { let iv = [[u0, u1]]; cuts.forEach(([a, b]) => { const nx = []; iv.forEach(([p, q]) => { if (b <= p || a >= q) nx.push([p, q]); else { if (a > p) nx.push([p, a]); if (b < q) nx.push([b, q]); } }); iv = nx; }); return iv.filter(([p, q]) => q - p > .06); };
+    const segs = [];
+    (M.shell || []).forEach(r => {
+      const [x, z, w, h] = r, along = w >= h, mx = x + w / 2, mz = z + h / 2;
+      const pP = along ? inside(mx, z + h + 4) : inside(x + w + 4, mz), pM = along ? inside(mx, z - 4) : inside(x - 4, mz);
+      if (pP === pM) return;
+      const n = pP ? -1 : 1, f = along ? (n < 0 ? wz(z) : wz(z + h)) : (n < 0 ? wx(x) : wx(x + w));
+      const u0 = along ? wx(x) : wz(z), u1 = along ? wx(x + w) : wz(z + h);
+      const holes = opens.filter(({ o }) => ov(o.r, r)).map(({ o, lv }) => ({ o, a: along ? wx(o.r[0]) : wz(o.r[1]), b: along ? wx(o.r[0] + o.r[2]) : wz(o.r[1] + o.r[3]), y0: lv.y0 + (o.sill || 0), y1: lv.y0 + o.head }));
+      segs.push({ along, n, f, u0, u1, holes });
+    });
+    // a box against a face: along [a,b], height [y0,y1], from p0 to p1 in front of the wall; split at the level cuts
+    const fb = (s, a, b, y0, y1, p0, p1, m = MAT.fac) => {
+      const ys = [y0, ...cutY.filter(c => c > y0 + 1e-3 && c < y1 - 1e-3), y1];
+      for (let i = 0; i < ys.length - 1; i++) { const ya = ys[i], yb = ys[i + 1], c = (a + b) / 2, o = s.f + s.n * (p0 + p1) / 2, bt = pick((ya + yb) / 2); if (s.along) bt.box(m, b - a, yb - ya, p1 - p0, c, (ya + yb) / 2, o); else bt.box(m, p1 - p0, yb - ya, b - a, o, (ya + yb) / 2, c); }
+    };
+    segs.forEach(s => {
+      const len = s.u1 - s.u0;
+      // rusticated courses (proud blocks with a thin shadow joint between them)
+      const rows = []; for (let y = .2; y + .25 < y1L - .3; y += .465) rows.push([y, Math.min(y + .42, y1L - .3)]);
+      if (M.levels[1]) for (let y = y1L + .16; y + .25 < rt - .1; y += .465) rows.push([y, Math.min(y + .42, rt - .1)]);
+      rows.forEach(([ya, yb]) => { const cuts = s.holes.filter(h => h.y0 - .12 < yb && h.y1 + .26 > ya).map(h => [h.a - .19, h.b + .19]); free(s.u0, s.u1, cuts).forEach(([a, b]) => { fb(s, a, b, ya, yb, 0, .03); fb(s, a, b, ya - .045, ya, 0, .008, MAT.joint); }); });
+      fb(s, s.u0 - .06, s.u1 + .06, 0, .16, 0, .06); // plinth
+      if (M.levels[1]) { fb(s, s.u0 - .1, s.u1 + .1, y1L - .3, y1L + .04, 0, .09); fb(s, s.u0 - .15, s.u1 + .15, y1L + .04, y1L + .11, 0, .14); }
+      fb(s, s.u0 - .08, s.u1 + .08, rt - .1, rt + .16, 0, .07); // frieze
+      fb(s, s.u0 - .17, s.u1 + .17, rt + .84, rt + .92, 0, .16); // stepped crowning cornice
+      fb(s, s.u0 - .25, s.u1 + .25, rt + .92, rt + 1.0, 0, .24);
+      fb(s, s.u0 - .32, s.u1 + .32, rt + 1.0, rt + 1.08, 0, .31);
+      // fluted pilasters near the ends of each long face, with base and capital
+      if (len > 2) [s.u0 + .34, s.u1 - .34].forEach(u => {
+        if (s.holes.some(h => u > h.a - .5 && u < h.b + .5)) return;
+        const top = rt - .12;
+        fb(s, u - .29, u + .29, 0, .42, 0, .16); fb(s, u - .25, u + .25, .42, .5, 0, .13);
+        fb(s, u - .21, u + .21, .5, top - .3, 0, .1);
+        for (let i = -2; i <= 2; i++) fb(s, u + i * .075 - .018, u + i * .075 + .018, .58, top - .38, .1, .124);
+        fb(s, u - .25, u + .25, top - .3, top - .16, 0, .15); fb(s, u - .31, u + .31, top - .16, top - .1, 0, .18);
+        [-1, 1].forEach(sd => { const g = new T.CylinderGeometry(.066, .066, .07, 18); g.rotateX(Math.PI / 2); if (!s.along) g.rotateY(Math.PI / 2); const o = s.f + s.n * .165, c = u + sd * .23; g.translate(s.along ? c : o, top - .24, s.along ? o : c); pick(top - .24).put(MAT.fac, g); });
+      });
+      // window and door surrounds, lanterns either side of the doors
+      s.holes.forEach(h => {
+        const t = h.o.t, j = .15, low = t === "window" && h.o.sill > 0 ? h.y0 - .02 : h.y0;
+        fb(s, h.a - j, h.a, low, h.y1, 0, .075); fb(s, h.b, h.b + j, low, h.y1, 0, .075);
+        fb(s, h.a - j - .06, h.b + j + .06, h.y1, h.y1 + .15, 0, .1); fb(s, h.a - j - .13, h.b + j + .13, h.y1 + .15, h.y1 + .21, 0, .16);
+        if (t === "window" && h.o.sill > 0) fb(s, h.a - j - .06, h.b + j + .06, h.y0 - .09, h.y0 - .02, 0, .13);
+        if (t === "door") [h.a - .45, h.b + .45].forEach(u => {
+          fb(s, u - .05, u + .05, 1.82, 2.08, 0, .06, MAT.bronze); fb(s, u - .02, u + .02, 2.04, 2.08, .06, .2, MAT.bronze);
+          fb(s, u - .075, u + .075, 1.72, 1.98, .14, .29, MAT.lampGlow); fb(s, u - .1, u + .1, 1.98, 2.03, .12, .31, MAT.bronze); fb(s, u - .085, u + .085, 1.69, 1.72, .13, .3, MAT.bronze);
+        });
+      });
+    });
+    b0.flush(groups.L[0]); if (b1 !== b0) b1.flush(groups.L[1]); bR.flush(groups.roof);
+    // roof terrace: deck, pergola with slats, planters with shrubs, two lounge chairs
+    const fr = (M.foot || [])[0]; if (!fr) return;
+    const [x, z, w, h] = fr, m5 = Math.round(.5 / C);
+    const cx0 = x + w - Math.round(4.4 / C), cx1 = x + w - m5, cz0 = z + m5, cz1 = Math.min(z + h - m5, cz0 + Math.round(4.2 / C));
+    const X0 = wx(cx0), X1 = wx(cx1), Z0 = wz(cz0), Z1 = wz(cz1), y = rt + .285, H = 2.45, bt = batcher(), mW = MAT.fac;
+    groups.roof.add(planeRects([[cx0, cz0, cx1 - cx0, cz1 - cz0]], y + .004, MAT.deck, 2));
+    [[X0, Z0], [X1, Z0], [X0, Z1], [X1, Z1], [X0, (Z0 + Z1) / 2], [X1, (Z0 + Z1) / 2]].forEach(([px, pz]) => { bt.box(mW, .17, H, .17, px, y + H / 2, pz); bt.box(mW, .26, .08, .26, px, y + H - .04, pz); });
+    bt.box(mW, .14, .26, Z1 - Z0 + .5, X0, y + H + .13, (Z0 + Z1) / 2); bt.box(mW, .14, .26, Z1 - Z0 + .5, X1, y + H + .13, (Z0 + Z1) / 2);
+    for (let zz = Z0 - .15; zz <= Z1 + .15; zz += .27) bt.box(mW, X1 - X0 + .5, .2, .05, (X0 + X1) / 2, y + H + .36, zz);
+    const px0 = wx(x) + .9, px1 = X0 - .5, pz = wz(z) + .45;
+    if (px1 - px0 > 1) { bt.box(mW, px1 - px0, .5, .5, (px0 + px1) / 2, y + .25, pz); const soil = new T.MeshStandardMaterial({ color: 0x3b2c20, roughness: 1 }); bt.box(soil, px1 - px0 - .08, .02, .42, (px0 + px1) / 2, y + .49, pz); for (let xx = px0 + .35; xx < px1 - .2; xx += .62) makeShrub(bt, xx, y + .5, pz, rnd(.85, 1.2)); }
+    for (let zz = Z0 + .4; zz < Z1 - .3; zz += .7) { bt.box(mW, .42, .45, .42, X1 - .4, y + .225, zz); makeShrub(bt, X1 - .4, y + .45, zz, rnd(.8, 1.05)); }
+    bt.flush(groups.roof);
+    [[X0 + 1.2, (Z0 + Z1) / 2 - .6, 90], [X0 + 1.2, (Z0 + Z1) / 2 + .6, 90]].forEach(([lx, lz, r]) => { const k = new T.Group(); k.position.set(lx, y, lz); k.rotation.y = r * Math.PI / 180; groups.roof.add(k); F.lounge(k); });
+  }
+
   const F = {};
   F.rug = (g, o) => { const c = o.c || "#d8ccb9"; R(g, o.w, .014, o.d, .006, fab(c, 1), 0, .007, 0, false); return [0, 0]; };
   F.sofa = (g, o) => {
@@ -165,7 +412,9 @@
   F.lounge = (g) => { const m = fab("#f4f1ea"); R(g, .8, .32, .8, .08, m, 0, .24, 0); R(g, .8, .42, .16, .07, m, 0, .5, -.32); R(g, .14, .34, .8, .06, m, -.33, .4, 0); R(g, .14, .34, .8, .06, m, .33, .4, 0); R(g, .38, .34, .12, .08, fab("#c9a77a"), 0, .58, -.18); blob(g, .8, .8); return [.8, .8]; };
   F.sunbed = (g) => { R(g, .7, .08, 1.95, .02, MAT.oak, 0, .3, 0); R(g, .66, .09, 1.3, .04, fab("#f4f1ea"), 0, .39, .3); const b = R(g, .66, .09, .7, .04, fab("#f4f1ea"), 0, .6, -.62); b.rotation.x = -.6; [[-.3, -.85], [.3, -.85], [-.3, .85], [.3, .85]].forEach(([x, z]) => B(g, .05, .26, .05, MAT.oak, x, .13, z)); blob(g, .7, 2); return [.7, 2]; };
   F.parasol = (g) => { Cy(g, .3, .32, .06, MAT.black, 0, .03, 0); Cy(g, .025, .025, 2.5, MAT.oak, 0, 1.25, 0, 10); const c = add(g, new T.ConeGeometry(1.5, .55, 16, 1, true), MAT.canvas, 0, 2.45, 0); for (let i = 0; i < 8; i++) { const r = add(g, new T.BoxGeometry(.015, .015, 1.55), MAT.oak, 0, 2.43, 0); r.rotation.set(-.33, i * Math.PI / 4, 0, "YXZ"); r.translateZ(.75); } return [.6, .6]; };
-  F.palm = (g, o) => { const s = o.s || 1, h = 6 * s; let y = 0, x = 0; for (let i = 0; i < 10; i++) { Cy(g, .17 * s - i * .006, .2 * s - i * .006, h / 10 + .02, MAT.trunk, x, y + h / 20, 0, 12); y += h / 10; x += .03 * i * s; } for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, k = new T.Group(); k.position.set(x, y, 0); k.rotation.y = a; g.add(k); const lf = new T.Mesh(new T.PlaneGeometry(.6 * s, 2.8 * s, 2, 8), MAT.leaf); const p = lf.geometry.attributes.position; for (let j = 0; j < p.count; j++) { const yy = p.getY(j) + 1.4 * s, xx = p.getX(j); p.setZ(j, -0.17 * yy * yy / s + Math.abs(xx) * .5); p.setX(j, xx * (1 - yy / (3 * s))); } lf.geometry.computeVertexNormals(); lf.rotation.x = -Math.PI / 2 + .3 + (i % 2) * .25; lf.position.z = 1.3 * s; lf.position.y = .12; lf.castShadow = true; k.add(lf); } return [.5, .5]; };
+  F.palm = (g, o) => makePalm(g, o.s || 1);
+  F.jacaranda = (g, o) => makeJacaranda(g, o.s || 1);
+  F.cypress = (g, o) => makeCypress(g, o.s || 1);
 
   /* ---------- building ---------- */
   function planeRects(rs, y, m, uvScale, down) {
@@ -194,7 +443,7 @@
     } else {
       B(k, len, hh, .02, MAT.glass, 0, 0, 0, false);
       const f = .05; B(k, len, f, .08, MAT.alu, 0, hh / 2 - f / 2, 0); B(k, len, f, .08, MAT.alu, 0, -hh / 2 + f / 2, 0); B(k, f, hh, .08, MAT.alu, -len / 2 + f / 2, 0, 0); B(k, f, hh, .08, MAT.alu, len / 2 - f / 2, 0, 0);
-      const parts = Math.max(1, Math.round(len / 1.2)); for (let i = 1; i < parts; i++) B(k, .04, hh, .07, MAT.alu, -len / 2 + i * len / parts, 0, 0);
+      const parts = Math.max(1, Math.round(len / .8)); for (let i = 1; i < parts; i++) B(k, .04, hh, .07, MAT.alu, -len / 2 + i * len / parts, 0, 0); if (hh > 1.1) B(k, len, .04, .07, MAT.alu, 0, hh / 2 - .42, 0);
       if (o.t === "window" && o.sill > 0) R(k, len + .06, .03, .25, .01, MAT.marble, 0, -hh / 2 - .015, .08 * side);
       // sheer curtains, drawn to both sides
       const ch = lv.hgt - o.sill - .08, cg = new T.Group(); cg.position.set(0, (lv.hgt - .08) - (cy - y0) - ch / 2, side * .22); k.add(cg);
@@ -262,6 +511,7 @@
     const roofTop = new T.MeshStandardMaterial({ color: 0xd9d3c7, roughness: 1 }); groups.roof.add(planeRects(roofR, rt + .282, roofTop, 2));
     (M.shell || []).forEach(r => { wallBox(groups.roof, r, rt + .28, rt + .9, MAT.wall); const [x, y, w, h] = r, e = 2; wallBox(groups.roof, [x - e, y - e, w + 2 * e, h + 2 * e], rt + .9, rt + 1.02, MAT.lacq); wallBox(groups.roof, [x - 1, y - 1, w + 2, h + 2], rt - .05, rt + .12, MAT.lacq); });
     (M.shell || []).forEach(r => { const [x, y, w, h] = r, e = 1; wallBox(groups.L[0], [x - e, y - e, w + 2 * e, h + 2 * e], M.levels[1].y0 - .2, M.levels[1].y0 - .04, MAT.lacq); });
+    try { facade(M, groups, inside, rt); } catch (e) { console.warn("facade", e); }
     const lights = [];
     (M.lights || []).forEach(([x, y, l]) => { const p = new T.PointLight(0xffdcae, .5, 7, 2); p.position.set(wx(x), M.levels[l].y0 + M.levels[l].hgt - .35, wz(y)); groups.L[l].add(p); lights.push(p); });
 
