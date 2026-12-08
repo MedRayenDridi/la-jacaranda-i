@@ -207,6 +207,46 @@ export function createVillaScene(canvas, opts = {}) {
   box("trim", -6.25, ROOF - 0.1, -5.25, 12.5, 0.36, FZ + 5.5, "roof");
   for (const [x, z, w, d] of [[-6.12, 4.6, 0.5, 0.5], [5.62, 4.6, 0.5, 0.5], [-6.12, -5.12, 0.5, 0.5], [5.62, -5.12, 0.5, 0.5]]) box("trim", x, 0.4, z, w, H0 - 0.45, d);
   box("coping", -6.1, 0, -5.1, 12.2, 0.4, 0.12); box("coping", -6.1, 0, -5.1, 0.12, 0.4, 10.2); box("coping", 5.98, 0, -5.1, 0.12, 0.4, 10.2);
+  // classical dressing as on the promoter's renders: rusticated courses (cut round the openings), moulded
+  // window surrounds with caps and sills, fluted pilasters on both floors, a stepped crowning cornice
+  {
+    const FACES = { // plane, outward normal, extent along, which floors, group
+      S: { ax: "x", c: -5, n: -1, u: [-6, 6], fl: [0, 1] }, W: { ax: "z", c: -6, n: -1, u: [-5, 5], u1: [-5, FZ], fl: [0, 1] }, E: { ax: "z", c: 6, n: 1, u: [-5, 5], u1: [-5, FZ], fl: [0, 1] },
+      G: { ax: "x", c: 5, n: 1, u: [-6, 6], fl: [0] }, U: { ax: "x", c: FZ, n: 1, u: [-6, 6], fl: [1], g: "upperFront" },
+    };
+    const holes = { S: [[-2.2, 2.2, 0.95, 2.45], [3.3, 5.1, 0, 3.05]], G: [[-4.6, 4.6, 0, 2.8]], U: [[-4.8, -2.4, Y1, Y1 + 2.4], [2.4, 4.8, Y1, Y1 + 2.4]], W: [], E: [] };
+    const fbox = (F, a, b, y0, y1, p0, p1, mat = "trim") => { const o = F.c + F.n * p0, d = p1 - p0; if (F.ax === "x") box(mat, a, y0, F.n > 0 ? o : o - d, b - a, y1 - y0, d, F.g); else box(mat, F.n > 0 ? o : o - d, y0, a, d, y1 - y0, b - a, F.g); };
+    const free = (u0, u1, cuts) => { let iv = [[u0, u1]]; for (const [a, b] of cuts) { const nx = []; for (const [p, q] of iv) { if (b <= p || a >= q) nx.push([p, q]); else { if (a > p) nx.push([p, a]); if (b < q) nx.push([b, q]); } } iv = nx; } return iv.filter(([p, q]) => q - p > 0.08); };
+    for (const [k, F] of Object.entries(FACES)) {
+      for (const fl of F.fl) {
+        const y0 = fl ? Y1 + 0.12 : 0.46, y1 = fl ? ROOF - 0.12 : H0 - 0.08, u = fl && F.u1 ? F.u1 : F.u;
+        for (let y = y0; y + 0.3 < y1; y += 0.465) { const yb = Math.min(y + 0.42, y1); const cuts = holes[k].filter((h) => h[2] - 0.1 < yb && h[3] + 0.28 > y).map((h) => [h[0] - 0.2, h[1] + 0.2]); for (const [a, b] of free(u[0], u[1], cuts)) fbox(F, a, b, y, yb, 0, 0.025, "plaster"); }
+      }
+      for (const [a, b, y0, y1] of holes[k]) { // surrounds
+        const low = y0 > 0.5;
+        fbox(F, a - 0.15, a, y0 - (low ? 0.05 : 0), y1, 0, 0.07); fbox(F, b, b + 0.15, y0 - (low ? 0.05 : 0), y1, 0, 0.07);
+        fbox(F, a - 0.22, b + 0.22, y1, y1 + 0.16, 0, 0.1); fbox(F, a - 0.3, b + 0.3, y1 + 0.16, y1 + 0.22, 0, 0.15);
+        if (low) fbox(F, a - 0.22, b + 0.22, y0 - 0.12, y0 - 0.04, 0, 0.13);
+      }
+    }
+    // fluted pilasters: ribs on the ground-floor corner pilasters, new pilasters on the first floor
+    for (const [x, z, nx, nz] of [[-6, -5, 0, -1], [6, -5, 0, -1], [-6, -5, -1, 0], [6, -5, 1, 0], [-6, 5, -1, 0], [6, 5, 1, 0], [-6, 5, 0, 1], [6, 5, 0, 1]]) {
+      const u = nz ? x - Math.sign(x) * 0.13 : z - Math.sign(z) * 0.13, F = nz ? { ax: "x", c: z, n: nz } : { ax: "z", c: x, n: nx };
+      for (let i = -1; i <= 1; i++) fbox(F, u + i * 0.09 - 0.02, u + i * 0.09 + 0.02, 0.55, H0 - 0.2, 0.12, 0.15);
+    }
+    for (const [x, nx] of [[-6, -1], [6, 1]]) {
+      const FS = { ax: "x", c: -5, n: -1 }, FX = { ax: "z", c: x, n: nx }, us = x - Math.sign(x) * 0.3;
+      fbox(FS, us - 0.24, us + 0.24, Y1, ROOF - 0.45, 0, 0.1); for (let i = -1; i <= 1; i++) fbox(FS, us + i * 0.09 - 0.02, us + i * 0.09 + 0.02, Y1 + 0.1, ROOF - 0.55, 0.1, 0.125);
+      fbox(FS, us - 0.3, us + 0.3, ROOF - 0.45, ROOF - 0.3, 0, 0.15);
+      for (const zc of [-4.7, FZ - 0.35]) { fbox(FX, zc - 0.24, zc + 0.24, Y1, ROOF - 0.45, 0, 0.1); for (let i = -1; i <= 1; i++) fbox(FX, zc + i * 0.09 - 0.02, zc + i * 0.09 + 0.02, Y1 + 0.1, ROOF - 0.55, 0.1, 0.125); fbox(FX, zc - 0.3, zc + 0.3, ROOF - 0.45, ROOF - 0.3, 0, 0.15); }
+    }
+    // stepped crowning cornice on the parapet (edge strips, the roof terrace stays open)
+    const L = FZ + 5;
+    for (const [d, h, y] of [[0.18, 0.1, ROOF + 0.75], [0.32, 0.09, ROOF + 0.85]]) {
+      box("trim", -6 - d, y, -5 - d, 12 + 2 * d, h, 0.15 + d, "roof"); box("trim", -6 - d, y, FZ - 0.15, 12 + 2 * d, h, 0.15 + d, "roof");
+      box("trim", -6 - d, y, -5, 0.15 + d, h, L, "roof"); box("trim", 5.85, y, -5, 0.15 + d, h, L, "roof");
+    }
+  }
   // roof slab and parapet, pergola on the roof terrace
   box("trim", -6, ROOF, -5, 12, 0.25, FZ + 5, "roof"); box("trim", -6, ROOF + 0.25, -5, 12, 0.5, 0.15, "roof"); box("trim", -6, ROOF + 0.25, FZ - 0.15, 12, 0.5, 0.15, "roof");
   box("trim", -6, ROOF + 0.25, -5, 0.15, 0.5, FZ + 5, "roof"); box("trim", 5.85, ROOF + 0.25, -5, 0.15, 0.5, FZ + 5, "roof");
@@ -507,7 +547,7 @@ export function createVillaScene(canvas, opts = {}) {
     M.poolTile.emissiveIntensity = 1.4 * smooth(0.3, 1, night); poolLight.intensity = 14 * smooth(0.3, 1, night);
     gardenLights.forEach((l) => (l.intensity = 3 * smooth(0.4, 1, night)));
     M.glass.opacity = lerp(0.14, 0.06, night);
-    resNight = smooth(0.25, 0.85, night); if (RES) RES.setNight(resNight);
+    resNight = Math.max(smooth(0.25, 0.85, night), 0.8 * smooth(0.55, 1, w)); if (RES) RES.setNight(resNight);
     if (x >= 1) bakeEnv(x);
   }
 
@@ -533,6 +573,7 @@ export function createVillaScene(canvas, opts = {}) {
   const lookOf = (p) => p < 0.14 ? 0 : p < 0.2 ? smooth(0.14, 0.2, p) * 1 : p < 0.5 ? 1 : p < 0.62 ? 1 + smooth(0.5, 0.62, p) : p < 0.7 ? 2 + smooth(0.62, 0.7, p) : p < 0.8 ? 3 + smooth(0.7, 0.8, p) : 4;
 
   // ——— finale: the roof settles back and the camera rises away until the whole residence is in view
+  let sunWide = false; let lastF = 0;
   const SPLIT = 0.78; // the story above plays over [0, SPLIT] of the scroll, the zoom-out over the rest
   const RC = RES ? RES.centre : new THREE.Vector3(97, 0, -41);
   const FIN = [
@@ -556,7 +597,7 @@ export function createVillaScene(canvas, opts = {}) {
     if (rawDt < 0.2) { perf.acc += rawDt; perf.n++; if (perf.n >= 45) { const avg = perf.acc / perf.n; perf.acc = 0; perf.n = 0; const pr = renderer.getPixelRatio();
       if (avg > 0.0205 && pr > 1.01) { setPR(Math.max(1, pr - 0.25)); } else if (avg < 0.0135 && pr < maxPR - 0.01) { setPR(Math.min(maxPR, pr + 0.25)); } } }
     pCur = p;
-    const pAll = p, f = RES ? clamp((pAll - SPLIT) / (1 - SPLIT)) : 0; p = RES ? Math.min(1, pAll / SPLIT) : pAll;
+    const pAll = p, f = lastF = RES ? clamp((pAll - SPLIT) / (1 - SPLIT)) : 0; p = RES ? Math.min(1, pAll / SPLIT) : pAll;
     const u = uOf(p); camera.position.copy(cp.getPoint(u)); look.copy(ctg.getPoint(u));
     { const nr = f > 0 ? lerp(0.05, 4, smooth(0.08, 0.45, f)) : 0.05; if (Math.abs(camera.near - nr) > 1e-4) { camera.near = nr; camera.updateProjectionMatrix(); } }
     if (f > 0) {
@@ -567,7 +608,13 @@ export function createVillaScene(canvas, opts = {}) {
     camera.position.x += Math.sin(t * 0.31) * 0.06; camera.position.y += Math.sin(t * 0.43) * 0.035; look.x += Math.sin(t * 0.27 + 1) * 0.05;
     camera.lookAt(look);
     const sweep = smooth(0.115, 0.205, p); setSweep(sweep); const clay = sweep < 0.02;
-    setLook(sweep < 1 ? sweep : Math.max(1, lookOf(p)) - 1.0 * smooth(0.15, 0.75, f));
+    setLook(sweep < 1 ? sweep : Math.max(1, lookOf(p)) - 1.65 * smooth(0.12, 0.7, f));
+    // golden hour over the residence: the sun's shadow frustum widens from the house to the whole plot
+    const wide = f > 0.3;
+    if (wide !== sunWide) { sunWide = wide; const sc = sun.shadow.camera, h = wide ? 190 : 22; Object.assign(sc, { left: -h, right: h, top: h, bottom: -h, far: wide ? 1000 : 140 }); sc.updateProjectionMatrix(); sun.shadow.normalBias = wide ? 0.25 : 0.03; sun.shadow.bias = wide ? -0.0006 : -0.0002; sun.target.position.copy(wide ? RC : new THREE.Vector3(0, 0, 3)); }
+    if (wide) { // light from the left of the last shot, low, so long shadows run across the streets and patios
+      const d = sun.position.clone().sub(sun.target.position).normalize(), side = new THREE.Vector3(-0.79, 0.19, -0.58).normalize(); d.lerp(side, smooth(0.3, 0.8, f)).normalize(); sun.position.copy(RC).addScaledVector(d, 450);
+      const k = smooth(0.3, 0.85, f); sun.intensity *= lerp(1, 1.7, k); hemi.intensity *= lerp(1, 0.5, k); scene.environmentIntensity *= lerp(1, 0.55, k); }
     if (f > 0) { scene.fog.near = lerp(40, 300, smooth(0, 0.7, f)); scene.fog.far = lerp(400, 880, smooth(0, 0.7, f)); }
     const g = 0.08 + 0.92 * smooth(0.0, 0.12, p); const n = Math.floor(lineGeo.index.count * g / 6) * 6; lineGeo.setDrawRange(0, n);
     spark.position.copy(lineCurve.getPoint(Math.max(0.001, g))); const sp = 1.3 + Math.sin(t * 4) * 0.25; spark.scale.set(sp, sp, 1);
@@ -584,9 +631,20 @@ export function createVillaScene(canvas, opts = {}) {
     sky.position.copy(camera.position);
     composer.render();
   }
+  // screen positions of the bloc letters and of A0-1, for the labels drawn over the last shot
+  const BLOC_C = [["A", -32, -81.5], ["D", -32, -38.5], ["E", -32, 11.5], ["H", -32, 71.5], ["B", 32, -81.5], ["C", 32, -38.5], ["F", 32, 11.5], ["G", 32, 71.5]];
+  const lv = new THREE.Vector3();
+  function labels() {
+    if (!RES || lastF < 0.5) return null;
+    const out = [], Wc = canvas.clientWidth, Hc = canvas.clientHeight;
+    const push = (id, v) => { v.project(camera); out.push({ id, x: (v.x + 1) / 2 * Wc, y: (1 - v.y) / 2 * Hc, vis: v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 }); };
+    for (const [id, x, z] of BLOC_C) push(id, lv.set(x, 12.5, z).applyMatrix4(RES.group.matrixWorld));
+    push("A0-1", lv.set(0, 8.2, 0));
+    return out;
+  }
   const draw = (p) => frame(p);
   // compile every shader up front so the switch from maquette to real scene never stutters
   setClay(true); setSweep(0.5); setLook(1); try { renderer.compile(scene, camera); } catch (e) {}
   setSweep(0); setLook(0);
-  return { draw, animates: true, resize, isClay: () => clayOn, dispose() { renderer.dispose(); scene.traverse((o) => o.geometry && o.geometry.dispose()); } };
+  return { draw, labels, animates: true, resize, isClay: () => clayOn, dispose() { renderer.dispose(); scene.traverse((o) => o.geometry && o.geometry.dispose()); } };
 }

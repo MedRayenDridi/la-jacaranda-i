@@ -623,3 +623,19 @@ body.hero-light .fm-bar i,body.hero-light .fm-bar em{background:var(--ink)}
 .fm-live .fm-intro.fm-spec .btn.pri{background:var(--ink);border-color:var(--ink);color:#fff}
 .fm-live .fm-intro.fm-spec .btn.pri:hover{background:#000}
 .fm-paper{position:absolute;inset:0;background:#ece9e3;opacity:0;pointer-events:none}
+
+/* the residence at the end of the journey: bloc letters and the A0-1 pin over the 3D, a narrower card */
+.fm-labels{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0;visibility:hidden}
+.fm-lab{position:absolute;left:0;top:0;will-change:transform}
+.fm-lab .in{position:absolute;left:0;bottom:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:3px}
+.fm-lab b{display:grid;place-items:center;min-width:30px;height:30px;background:rgba(250,249,246,.95);color:var(--ink);font:500 15px var(--serif);box-shadow:0 2px 10px rgba(0,0,0,.2)}
+.fm-lab small{font:500 9px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6);white-space:nowrap}
+.fm-lab .in::after{content:"";width:1px;height:14px;background:rgba(255,255,255,.8)}
+.fm-pin b{padding:0 10px;background:#6a4fb0;color:#fff;font:500 12px var(--mono);letter-spacing:.06em}
+.fm-pin small{color:#fff}
+.fm-res{max-width:min(400px,calc(100vw - 44px));padding:24px 26px 26px}
+.fm-res h2{font-size:clamp(34px,3.6vw,52px)!important;line-height:.95}
+.fm-res .fm-lead{font-size:12px;margin-top:12px;max-width:36ch}
+.fm-res .fm-dl{grid-template-columns:1fr;margin-top:14px}
+.fm-res .fm-dl>div{padding:7px 0}
+@media(max-width:820px){.fm-lab small{display:none}.fm-lab b{width:24px;height:24px;font-size:13px}}
