@@ -439,47 +439,92 @@
 
   function build(THREE, scene, info) {
     T = THREE; mats(); BAG = {}; BASE = null; LAMPS = [];
-    const BACK = 2.2, FZ = BACK + DEPTH, hits = [], res = [];
-    // north row faces -z, south row faces +z; the two rows stand back to back around a narrow courtyard
-    for (const [list, z, rot] of [[["H", "E", "D", "A"], -FZ, Math.PI], [["B", "C", "F", "G"], FZ, 0]]) { BASE = new T.Matrix4().compose(new T.Vector3(0, 0, z), new T.Quaternion().setFromEuler(new T.Euler(0, rot, 0)), new T.Vector3(1, 1, 1)); res.push({ r: row(list), z, rot }); }
-    BASE = null;
-    const L = Math.max(res[0].r.L, res[1].r.L);
-    box("ground", 2400, .02, 2400, 0, -.04, 0); box("lawn", L + 60, .03, 2 * FZ + 24, 0, -.02, 0);
-    box("pave", L + 2, .04, BACK * 2, 0, .01, 0);
-    // side streets and the duplex gardens with pools at both ends
-    [-1, 1].forEach(sx => { box("asphalt", 8, .05, 2 * FZ + 40, sx * (L / 2 + 20), 0, 0); [-1, 1].forEach(sz => { const px = sx * (L / 2 + 7.5), pz = sz * (FZ - 7); box("deck", 7, .06, 11.4, px, .02, pz); box("curb", 4.8, .14, 9.8, px, .06, pz); box("water", 4.2, .15, 9.2, px, .12, pz); box("white", .3, 1.7, 14, sx * (L / 2 + 12.4), .85, pz); box("hedge", .6, 1.3, 14, sx * (L / 2 + 12.8), .65, pz); for (let k = 0; k < 2; k++) { box("trim", .7, .1, 1.9, px + sx * 3.3, .3, pz - 2 + k * 2.6); box("curb", .7, .25, 1.9, px + sx * 3.3, .14, pz - 2 + k * 2.6); } tree("palm", px - sx * 3.6, pz + sz * 4.6, .8); }); });
-    // neighbourhood: villas across both streets and beyond the side streets, a belt of trees on the horizon
-    let seed = 1; const SZ0 = FZ + 10.15;
+    const hits = [];
+    /* Layout traced from the promoter's ground plan (masse plan): eight blocs joined in a closed ring around a
+       central garden spine — two "patio jardin" courts and a middle lawn, with steps between them — private
+       gardens with pools all round the outside, palms along the plot wall, the street (RUE) to the north and the
+       entrances and car-park ramp on the west side. x = east, z = south, metres. */
+    const OX = 46, OZ = 103, IX = 18, IZ = 75;
+    const lay = (len) => { const parts = []; if (len < 16) { parts.push(["P", len]); return parts; } const n = Math.max(1, Math.round((len - 15) / 6.2)), w = (len - 15) / n; parts.push(["P", 7.5]); for (let i = 0; i < n; i++) parts.push(["B", w, { balcony: i % 3 === 1 }]); parts.push(["P", 7.5]); return parts; };
+    // a straight facade run: centre (cx, cz), facing direction ry (0 = faces +z), length len
+    const wing = (cx, cz, ry, len) => { BASE = new T.Matrix4().compose(new T.Vector3(cx, 0, cz), new T.Quaternion().setFromEuler(new T.Euler(0, ry, 0)), new T.Vector3(1, 1, 1)); let x = -len / 2; lay(len).forEach(([t, w, o]) => { if (t === "P") pavilion(x, w); else body(x, w, o || {}); x += w; }); BASE = null; };
+    const PI = Math.PI;
+    // outer facades
+    wing(-OX, 0, -PI / 2, 2 * OZ); wing(OX, 0, PI / 2, 2 * OZ); wing(0, -OZ, PI, 2 * OX - 4); wing(0, OZ, 0, 2 * OX - 4);
+    // facades on the inner courts
+    wing(-IX, -46, PI / 2, 58); wing(-IX, 46, PI / 2, 58); wing(IX, -46, -PI / 2, 58); wing(IX, 46, -PI / 2, 58);
+    wing(0, -IZ, 0, 2 * IX - 2); wing(0, IZ, PI, 2 * IX - 2);
+    // the two wings that step into the garden on each side (the narrow passage with steps between them)
+    for (const [z0, z1] of [[-44, -29], [-5, 14]]) for (const sx of [-1, 1]) {
+      wing(sx * 9, (z0 + z1) / 2, sx < 0 ? PI / 2 : -PI / 2, z1 - z0);
+      wing(sx * 13.5, z0, PI, 9); wing(sx * 13.5, z1, 0, 9);
+    }
+    // grounds
+    box("ground", 2400, .02, 2400, 0, -.04, 0);
+    box("lawn", 118, .03, 244, 1, -.02, -1);
+    // —— the central garden spine
+    box("pave", 6, .04, 150, 0, .01, 0);
+    for (const [z0, z1] of [[-72, -49], [28, 60]]) {
+      const zc = (z0 + z1) / 2, d = z1 - z0;
+      box("pave", 22, .04, d + 6, 0, .012, zc); box("lawn", 16, .05, d, 0, .03, zc);
+      box("lawn", 6.5, .05, d - 4, -13.5, .03, zc); box("lawn", 6.5, .05, d - 4, 13.5, .03, zc);
+      box("curb", 16.3, .12, .15, 0, .06, z0); box("curb", 16.3, .12, .15, 0, .06, z1);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { tree(sz < 0 ? "jac" : "palm", sx * 13.5, zc + sz * (d / 2 - 4), .9); cyl("lampPost", .05, .07, .9, sx * 10.6, .45, zc + sz * (d / 2 + 1.5), 8); cyl("lampGlow", .09, .09, .18, sx * 10.6, .95, zc + sz * (d / 2 + 1.5), 10); LAMPS.push(new T.Vector3(sx * 10.6, .95, zc + sz * (d / 2 + 1.5))); }
+      for (const sz of [-1, 1]) { box("wood", 1.8, .08, .5, -4.2, .45, zc + sz * 3); box("wood", 1.8, .08, .5, 4.2, .45, zc + sz * 3); box("curb", .2, .45, .5, -4.9, .22, zc + sz * 3); box("curb", .2, .45, .5, 4.9, .22, zc + sz * 3); }
+    }
+    // middle lawn between the two passages, with four square planters
+    box("lawn", 34, .05, 21, 0, .03, -17); box("pave", 6, .05, 21, 0, .035, -17);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { box("curb", 2.4, .5, 2.4, sx * 9, .25, -17 + sz * 5.5); tree("bush", sx * 9, -17 + sz * 5.5, 1.1); }
+    // steps across the spine in the two passages
+    for (const zc of [-36.5, 4.5]) for (let k = 0; k < 6; k++) box("pave", 6, .16 * (k + 1), .45, 0, .08 * (k + 1), zc - 1.35 + k * .45);
+    // —— private gardens and pools around the ring, hedges between plots, palms along the plot wall
+    const WX0 = -58, WX1 = 60, WZ0 = -122, WZ1 = 120;
+    box("white", .3, 1.9, WZ1 - WZ0, WX1, .95, (WZ0 + WZ1) / 2); box("white", WX1 - WX0, 1.9, .3, (WX0 + WX1) / 2, .95, WZ1);
+    box("white", WX1 - WX0, 1.9, .3, (WX0 + WX1) / 2, .95, WZ0); box("white", .3, 1.9, WZ1 - WZ0, WX0, .95, (WZ0 + WZ1) / 2);
+    const pool = (x, z, w, d) => { box("deck", w + 3, .06, d + 3, x, .02, z); box("curb", w + .8, .14, d + .8, x, .06, z); box("water", w, .15, d, x, .12, z); };
+    [-35, -14, 12, 33].forEach(x => { pool(x, -113, 8.5, 5.5); pool(x, 111, 8.5, 5.5); });
+    [-82, -60, 28, 50].forEach(z => pool(53, z, 5.5, 9));
+    for (let x = -46; x <= 46; x += 16) { box("hedge", .6, 1.3, 15, x, .65, -112); box("hedge", .6, 1.3, 15, x, .65, 111); }
+    for (let z = -100; z <= 100; z += 18) { box("hedge", 11, 1.3, .6, 54, .65, z); if (Math.abs(z + 20) > 6 && Math.abs(z + 64) > 6 && Math.abs(z - 42) > 6) box("hedge", 9, 1.3, .6, -52, .65, z); }
+    for (let x = WX0 + 4; x < WX1 - 2; x += 13) { tree("palm", x, WZ0 + 3, .85); tree("palm", x + 6, WZ1 - 3, .85); }
+    for (let z = WZ0 + 12; z < WZ1 - 8; z += 14) { tree("palm", WX1 - 3, z, .85); if (Math.abs(z + 20) > 7 && Math.abs(z + 64) > 7 && Math.abs(z - 42) > 7) tree("palm", WX0 + 3, z, .85); }
+    // west side: two pedestrian entrances with steps, and the car-park ramp going down (sortie sous-sol)
+    for (const z of [-64, 42]) { box("pave", 12, .05, 5, -52, .02, z); for (let k = 0; k < 4; k++) box("pave", 1, .15 * (k + 1), 5, WX0 - 2 + k, .075 * (k + 1), z); box("gate", .1, 2.2, 3, WX0, 1.1, z); box("trim", .5, 2.6, .5, WX0, 1.3, z - 1.8); box("trim", .5, 2.6, .5, WX0, 1.3, z + 1.8); }
+    box("asphalt", 14, .05, 7, -51, -.6, -20, 0, 0, -.09); box("white", 14, .9, .25, -51, .2, -23.6); box("white", 14, .9, .25, -51, .2, -16.4); box("gate", .1, 2.6, 6.4, -44.2, 1.0, -20);
+    // —— the street (RUE) to the north, a side street to the west, parking along the street
+    box("asphalt", 420, .05, 10, 0, 0, WZ0 - 9); box("brick", 420, .12, 3, 0, .06, WZ0 - 2.5); box("curb", 420, .16, .22, 0, .08, WZ0 - 4.1); box("curb", 420, .16, .22, 0, .08, WZ0 - 13.9); box("brick", 420, .12, 3, 0, .06, WZ0 - 15.5);
+    for (let xl = -200; xl < 200; xl += 4) box("line", 2, .06, .14, xl, .005, WZ0 - 9);
+    for (let x = -150; x < 150; x += 11) { tree(x % 22 ? "jac" : "palm", x, WZ0 - 2.3, .85); }
+    box("asphalt", 9, .05, 300, WX0 - 10, 0, 0); box("brick", 3, .12, 300, WX0 - 3.5, .06, 0);
+    box("asphalt", 9, .05, 300, WX1 + 10, 0, 0); box("asphalt", 260, .05, 9, 0, 0, WZ1 + 10);
+    // neighbourhood around: villas on the far side of the streets, then a wider town on a grid
+    let seed = 1;
     const V = (cx, cz, rot) => { const w = 12 + (seed * 7 % 5), d = 10 + (seed % 3); BASE_rot(() => villa(w, d, 6.6, seed++), cx, cz, rot); };
-    // first ring: villas across both streets, except the public garden facing blocs F and G
-    const PX0 = 1, PX1 = L / 2 + 15.5, PZ0 = SZ0 + 6.6, PD = 19.6;
-    for (let x = -L / 2 - 4; x < L / 2 + 4; x += 21) { V(x + 10, -(SZ0 + 13), 0); if (x + 10 < PX0 - 11) V(x + 10, SZ0 + 13, 2); }
-    BASE = new T.Matrix4().makeTranslation(PX0, 0, PZ0); park(PX1 - PX0, PD); BASE = null;
-    [-1, 1].forEach(sx => { for (let z = -FZ - 6; z <= FZ + 6; z += 21) V(sx * (L / 2 + 34), z, -sx); });
-    // ring roads and a second ring of villas beyond them
-    [-1, 1].forEach(sz => { box("asphalt", L + 160, .05, 7, 0, 0, sz * (SZ0 + 32)); box("brick", L + 160, .1, 2, 0, .05, sz * (SZ0 + 36.5)); box("brick", L + 160, .1, 2, 0, .05, sz * (SZ0 + 27.5)); for (let xl = -L / 2 - 75; xl < L / 2 + 75; xl += 4) box("line", 2, .06, .14, xl, .005, sz * (SZ0 + 32)); });
-    [-1, 1].forEach(sx => { box("asphalt", 7, .05, 2 * SZ0 + 71, sx * (L / 2 + 52), 0, 0); });
-    for (let x = -L / 2 - 50; x + 10 <= L / 2 + 40; x += 20) { V(x + 10, -(SZ0 + 42), 0); V(x + 10, SZ0 + 42, 2); }
-    [-1, 1].forEach(sx => { for (let z = -SZ0 - 22; z <= SZ0 + 22; z += 20) V(sx * (L / 2 + 62.5), z, -sx); });
-    // the wider town: simple houses on a street grid, gardens with trees in between
-    const XI = L / 2 + 74, ZI = SZ0 + 52;
-    for (let gx = -L / 2 - 210; gx <= L / 2 + 210; gx += 23) for (let gz = -200; gz <= 200; gz += 23) {
-      if (Math.abs(gx) < XI && Math.abs(gz) < ZI) continue; if (Math.hypot(gx / 1.25, gz / .8) > 250) continue; if (Math.random() < .2) { for (let q = 0; q < 3; q++) farTree(gx + (Math.random() - .5) * 14, gz + (Math.random() - .5) * 14, .8 + Math.random() * .5); continue; }
+    for (let x = -110; x <= 110; x += 21) V(x, WZ0 - 30, 0);
+    for (let z = -100; z <= 100; z += 21) { V(WX0 - 30, z, 1); V(WX1 + 30, z, -1); }
+    for (let x = -60; x <= 60; x += 21) V(x, WZ1 + 30, 2);
+    for (let gx = -260; gx <= 260; gx += 23) for (let gz = -290; gz <= 290; gz += 23) {
+      if (Math.abs(gx) < 100 && Math.abs(gz) < 170) continue; if (Math.hypot(gx / 1.05, gz / 1.15) > 320) continue; if (Math.random() < .2) { for (let q = 0; q < 3; q++) farTree(gx + (Math.random() - .5) * 14, gz + (Math.random() - .5) * 14, .8 + Math.random() * .5); continue; }
       const k = ["fhW", "fhC", "fhW", "fhS", "fhG"][Math.floor(Math.random() * 5)], w = 9 + Math.random() * 6, d = 9 + Math.random() * 4, h = Math.random() < .3 ? 9.6 : 6.4, x = gx + (Math.random() - .5) * 4, z = gz + (Math.random() - .5) * 4;
       box(k, w, h, d, x, h / 2, z); box("roof", w + .1, .12, d + .1, x, h + .06, z); box("trim", w + .3, .5, .2, x, h + .3, z - d / 2); box("trim", w + .3, .5, .2, x, h + .3, z + d / 2); box("trim", .2, .5, d, x - w / 2, h + .3, z); box("trim", .2, .5, d, x + w / 2, h + .3, z);
       if (Math.random() < .6) cyl("tank", .5, .5, 1.3, x - w / 4, h + .9, z, 8, 0, Math.PI / 2);
       if (Math.random() < .55) farTree(x + w / 2 + 3, z + (Math.random() - .5) * 8, .7 + Math.random() * .4);
     }
-    for (let i = 0; i < 170; i++) { const a = Math.random() * Math.PI * 2, r = 230 + Math.random() * 60; farTree(Math.cos(a) * r * 1.25, Math.sin(a) * r * .8, .9 + Math.random() * .7); }
+    for (let i = 0; i < 170; i++) { const a = Math.random() * Math.PI * 2, r = 330 + Math.random() * 60; farTree(Math.cos(a) * r, Math.sin(a) * r * 1.1, .9 + Math.random() * .7); }
+    const L = 2 * OZ, FZ = OZ;
     const meshes = []; Object.entries(BAG).forEach(([k, list]) => { const geo = T.BufferGeometryUtils.mergeBufferGeometries(list); geo.computeBoundingSphere(); const m = new T.Mesh(geo, M[k]); m.name = k; if (!M[k].name) M[k].name = k; m.castShadow = !["lawn", "asphalt", "line", "brick", "pave", "water", "glassRail", "jacPetals"].includes(k); m.receiveShadow = true; if (M[k].alphaTest) m.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: M[k].map, alphaTest: .45 }); scene.add(m); meshes.push(m); });
     const SKY = sky(scene), NK = nightKit(scene);
-    // parking places along both streets: real car models are placed by the page, simple ones are the fallback
-    const SZ = FZ + 10.15, cars = [[-.4, -SZ - 1.9, 0xf2f2f0, 0], [-.14, -SZ + 1.9, 0xb4a796, Math.PI], [.16, -SZ - 1.9, 0x8e9092, 0], [.4, -SZ + 1.9, 0xf2f2f0, Math.PI], [-.2, SZ - 1.9, 0xb4a796, 0], [.05, SZ + 1.9, 0xf2f2f0, Math.PI], [.33, SZ - 1.9, 0x3c3e42, 0]].map(([f, z, c, r]) => ({ x: f * L, z, c, r }));
+    // parking along the street
+    const cars = [[-60, 0xf2f2f0], [-38, 0xb4a796], [-4, 0x8e9092], [21, 0xf2f2f0], [47, 0x3c3e42], [70, 0xb4a796]].map(([x, c], i) => ({ x, z: WZ0 - 5.6 - (i % 2) * 6.8, c, r: i % 2 ? Math.PI : 0 }));
     const fallbackCars = () => cars.forEach((k, i) => { const m = car(k.c, i % 3 === 2); m.position.set(k.x, 0, k.z); m.rotation.y = k.r; scene.add(m); });
-    res.forEach(({ r, z, rot }) => r.spans.forEach(sp => { const x0 = -r.L / 2 + sp.start, x1 = -r.L / 2 + sp.end, cx = (x0 + x1) / 2, wx = rot ? -cx : cx, wz = z > 0 ? z - DEPTH / 2 : z + DEPTH / 2;
-      const mat = new T.MeshBasicMaterial({ color: 0x7a55c0, transparent: true, opacity: 0, depthWrite: false }); const hb = new T.Mesh(new T.BoxGeometry(x1 - x0 + .4, H3 + 1.6, DEPTH + 1.4), mat); hb.position.set(wx, (H3 + 1.6) / 2, wz); hb.userData.bloc = sp.b; scene.add(hb);
-      hits.push({ b: sp.b, meshes: [hb], pos: new T.Vector3(wx, H3 + 3.2, wz) }); }));
-    return { hits, L, cars, fallbackCars, skyTexture: SKY.day, setNight(n) { SKY.set(n); NK.set(n); }, views: { street: [[-L * .32, 1.7, SZ - 2.6], [-L * .05, 4.5, FZ + 1]], corner: [[-L / 2 - 16, 2.2, SZ + 4], [-L / 2 + 8, 5, FZ - 3]], air: [[-L * .5, 58, 80], [0, 2, 0]], park: [[L * .22, 14, FZ + 4], [L * .34, 0, FZ + 29]], facade: [[-L * .18, 6, FZ + 30], [-L * .18, 5.5, FZ - 2]] } };
+    // one invisible box per bloc for picking: west column A D E H (north to south), east column B C F G
+    const BLOCS = [["A", -1, -103, -60], ["D", -1, -60, -17], ["E", -1, -17, 40], ["H", -1, 40, 103], ["B", 1, -103, -60], ["C", 1, -60, -17], ["F", 1, -17, 40], ["G", 1, 40, 103]];
+    BLOCS.forEach(([b, sx, z0, z1]) => { const x0 = sx < 0 ? -OX - .6 : IX - 1, x1 = sx < 0 ? -IX + 1 : OX + .6; const corner = z0 === -103 || z1 === 103; const mat = new T.MeshBasicMaterial({ color: 0x7a55c0, transparent: true, opacity: 0, depthWrite: false }); const meshes = [];
+      const add = (ax0, ax1, az0, az1) => { const hb = new T.Mesh(new T.BoxGeometry(ax1 - ax0, H3 + 1.6, az1 - az0), mat); hb.position.set((ax0 + ax1) / 2, (H3 + 1.6) / 2, (az0 + az1) / 2); hb.userData.bloc = b; scene.add(hb); meshes.push(hb); };
+      add(x0, x1, z0, z1); if (corner) add(sx < 0 ? -IX : 0, sx < 0 ? 0 : IX, z0 < 0 ? -OZ - .6 : IZ, z0 < 0 ? -IZ : OZ + .6);
+      hits.push({ b, meshes, pos: new T.Vector3((x0 + x1) / 2, H3 + 3.2, (z0 + z1) / 2) }); });
+    return { hits, L, cars, fallbackCars, skyTexture: SKY.day, setNight(n) { SKY.set(n); NK.set(n); },
+      views: { street: [[-24, 1.7, WZ0 - 6], [-6, 5, -OZ]], corner: [[WX0 - 8, 2.4, WZ0 - 9], [-30, 5, -95]], air: [[-115, 95, -150], [0, 0, -5]], park: [[0, 7.5, -71], [0, 1.5, -12]], facade: [[-OX - 30, 6, -40], [-OX, 5.5, -40]] } };
   }
   window.SITE3D = { build };
 })();

@@ -241,13 +241,13 @@ function facadeTex(cols){
   const t=new T.CanvasTexture(cv);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t;
 }
 async function openSite(){
-  v3ui("Résidence Jacaranda 1 en 3D","Maquette d'après les perspectives du promoteur · disposition indicative",[["sv:corner","Angle",true],["sv:street","Rue"],["sv:facade","Façade"],["sv:park","Le parc"],["sv:air","Vue aérienne"],["dn",'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span>Nuit</span>']],"Glissez pour tourner · touchez un bloc pour voir ses logements");
+  v3ui("Résidence Jacaranda 1 en 3D","Maquette d'après le plan de masse du promoteur · disposition indicative",[["sv:corner","Angle",true],["sv:street","Rue"],["sv:facade","Façade"],["sv:park","Le patio"],["sv:air","Vue aérienne"],["dn",'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span>Nuit</span>']],"Glissez pour tourner · touchez un bloc pour voir ses logements");
   $("#v3load").style.display="grid";$("#v3load").textContent="Construction de la résidence…";
   try{await load3()}catch(e){$("#v3load").textContent="La 3D n'a pas pu se charger. Vérifiez la connexion internet.";return}
   v3init();v3clear();const T=THREE,s=V.scene;
   s.fog=new T.Fog(0xe6ecee,95,300);$("#v3").classList.add("realm");if(V.env)s.environment=V.env;
   const hemi=new T.HemisphereLight(0xcfe0f5,0x9c8f75,V.env?.18:.55);s.add(hemi);
-  const sun=new T.DirectionalLight(0xfff0d6,V.env?2.6:2.1);sun.position.set(-60,85,55);sun.castShadow=true;const sc=sun.shadow.camera;sc.left=-95;sc.right=95;sc.top=60;sc.bottom=-60;sc.near=10;sc.far=260;sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-.0004;sun.shadow.normalBias=.05;s.add(sun);
+  const sun=new T.DirectionalLight(0xfff0d6,V.env?2.6:2.1);sun.position.set(-90,130,80);sun.castShadow=true;const sc=sun.shadow.camera;sc.left=-135;sc.right=135;sc.top=135;sc.bottom=-135;sc.near=10;sc.far=420;sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-.0004;sun.shadow.normalBias=.05;s.add(sun);
   await new Promise(r=>setTimeout(r,30));
   const info=window.SITE3D.build(T,s,{});
   s.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(m=>{if(m&&"envMapIntensity"in m&&m.envMapIntensity>=1&&m.metalness<.5)m.envMapIntensity=.3})});
