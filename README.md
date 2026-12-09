@@ -59,3 +59,8 @@ public/
 Jardin : 1 500 DT/m² · Parking sous-sol : 25 000 DT la place.
 
 Images de synthèse et prix indicatifs, non contractuels. Modèles 3D : Wayfair, DGG, Khronos Group (CC BY 4.0 / CC0).
+
+## Instagram reel
+
+`reel/` is a recording page that films the home-page 3D scene frame by frame (virtual clock) with Derja captions and an end card.
+Build it with `npx vite build -c vite.reel.config.js` (output in /tmp/reeldist), then capture 1080×1920 frames at 30 fps with Playwright.

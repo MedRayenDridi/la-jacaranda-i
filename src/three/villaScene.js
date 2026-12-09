@@ -689,7 +689,7 @@ export function createVillaScene(canvas, opts = {}) {
       const e = easeIO(f); camera.position.copy(fcp.getPoint(e)); look.copy(fct.getPoint(e));
       if (camera.aspect < 1) { // portrait: stand further back and lift the residence into the top half, above the card
         const back = new THREE.Vector3(71, 0, 64).multiplyScalar(smooth(0.5, 1, f)); camera.position.add(back); look.add(back);
-        camera.position.sub(look).multiplyScalar(1 + 0.22 * e).add(look);
+        camera.position.sub(look).multiplyScalar(opts.reel ? 1 - 0.3 * e : 1 + 0.22 * e).add(look);
         const d = look.clone().sub(camera.position), right = new THREE.Vector3().crossVectors(d, new THREE.Vector3(0, 1, 0)).normalize(), up = new THREE.Vector3().crossVectors(right, d).normalize();
         const sh = up.multiplyScalar(-0.15 * d.length() * smooth(0.5, 1, f)); camera.position.add(sh); look.add(sh);
       }
@@ -705,7 +705,7 @@ export function createVillaScene(canvas, opts = {}) {
     if (wide) { // light from the left of the last shot, low, so long shadows run across the streets and patios
       const d = sun.position.clone().sub(sun.target.position).normalize(), side = new THREE.Vector3(-0.79, 0.19, -0.58).normalize(); d.lerp(side, smooth(0.3, 0.8, f)).normalize(); sun.position.copy(RC).addScaledVector(d, 450);
       const k = smooth(0.3, 0.85, f); sun.intensity *= lerp(1, 1.7, k); hemi.intensity *= lerp(1, 0.5, k); scene.environmentIntensity *= lerp(1, 0.55, k); }
-    if (f > 0) { scene.fog.near = lerp(40, 300, smooth(0, 0.7, f)); scene.fog.far = lerp(400, 880, smooth(0, 0.7, f)); }
+    if (f > 0) { scene.fog.near = lerp(40, opts.reel ? 480 : 300, smooth(0, 0.7, f)); scene.fog.far = lerp(400, opts.reel ? 1500 : 880, smooth(0, 0.7, f)); }
     const g = 0.08 + 0.92 * smooth(0.0, 0.12, p); const n = Math.floor(lineGeo.index.count * g / 6) * 6; lineGeo.setDrawRange(0, n);
     spark.position.copy(lineCurve.getPoint(Math.max(0.001, g))); const sp = 1.3 + Math.sin(t * 4) * 0.25; spark.scale.set(sp, sp, 1);
     // cut-away: the roof lifts and the upper garden facade and terrace slide away

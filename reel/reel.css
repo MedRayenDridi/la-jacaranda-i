@@ -1,0 +1,33 @@
+@import "@fontsource/tajawal/arabic-500.css";
+@import "@fontsource/tajawal/arabic-800.css";
+@import "@fontsource/inter-tight/300.css";
+@import "@fontsource/inter-tight/500.css";
+@import "@fontsource/jetbrains-mono/500.css";
+html,body{margin:0;background:#000;overflow:hidden}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:"Inter Tight",sans-serif;color:#fff}
+#c{position:absolute;inset:0;width:1080px;height:1920px;display:block;filter:contrast(1.06) saturate(1.08)}
+.grade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.42) 0%,rgba(0,0,0,0) 16%,rgba(0,0,0,0) 52%,rgba(0,0,0,.62) 100%);pointer-events:none}
+.vig{position:absolute;inset:0;box-shadow:inset 0 0 260px rgba(0,0,0,.45);pointer-events:none}
+.bars{position:absolute;left:44px;right:44px;top:44px;display:flex;gap:8px}
+.bars i{flex:1;height:4px;background:rgba(255,255,255,.3);border-radius:2px;overflow:hidden}
+.bars i b{display:block;height:100%;width:100%;background:#fff;transform-origin:0 50%;transform:scaleX(0)}
+.brand{position:absolute;left:44px;top:76px;display:flex;flex-direction:column;gap:6px;transition:opacity .2s}
+.brand b{font:500 26px "JetBrains Mono",monospace;letter-spacing:.42em}
+.brand span{font:500 19px "JetBrains Mono",monospace;letter-spacing:.12em;text-transform:uppercase;opacity:.8}
+.cap{position:absolute;right:60px;left:60px;bottom:250px;direction:rtl;text-align:right}
+.cap .k{direction:ltr;text-align:right;margin:0 0 22px;font:500 22px "JetBrains Mono",monospace;letter-spacing:.2em;text-transform:uppercase;opacity:.9}
+.cap h1{margin:0;font:800 104px/1.18 "Tajawal","Inter Tight",sans-serif;letter-spacing:0;text-shadow:0 4px 40px rgba(0,0,0,.35)}
+.cap h1 .w{display:inline-block;overflow:hidden;vertical-align:bottom;padding:.08em 0 .12em;margin-bottom:-.12em}
+.cap h1 .w i{display:inline-block;font-style:normal;will-change:transform}
+.cap .s{margin:22px 0 0;font:500 40px/1.4 "Tajawal",sans-serif;opacity:.92}
+.cap .lat,.end .lat{font-family:"Inter Tight",sans-serif;font-weight:500;direction:ltr;unicode-bidi:isolate}
+.end{position:absolute;left:60px;right:60px;bottom:150px;padding:56px 54px 58px;background:rgba(247,244,238,.94);color:#141414;opacity:0;transform:translateY(40px)}
+.end .k{margin:0;font:500 22px "JetBrains Mono",monospace;letter-spacing:.2em;color:#6b665c}
+.end h2{margin:14px 0 0;font:300 120px/.9 "Inter Tight",sans-serif;letter-spacing:-.045em}
+.end .ar{font-family:"Tajawal",sans-serif;direction:rtl;unicode-bidi:isolate}
+.end .big{margin:26px 0 0;font:800 58px/1.25 "Tajawal",sans-serif;direction:rtl;text-align:right}
+.end ul{list-style:none;margin:30px 0 0;padding:0;border-top:2px solid #141414}
+.end li{display:flex;justify-content:flex-start;padding:20px 0;border-bottom:1px solid #d8d2c6;font:500 42px "Tajawal",sans-serif;direction:rtl}
+.end li b.lat{font-weight:500}
+.end .cta{margin-top:36px;padding:30px 34px;background:#5b3fa6;color:#fff;text-align:center;font:800 46px "Tajawal",sans-serif}
+.end .loc{margin:24px 0 0;text-align:center;font:500 22px "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:#6b665c}
