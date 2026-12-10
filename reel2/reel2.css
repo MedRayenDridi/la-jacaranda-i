@@ -1,0 +1,8 @@
+#shots{position:absolute;inset:0;overflow:hidden;background:#000}
+.shot{position:absolute;inset:0;overflow:hidden;visibility:hidden}
+.shot .cam{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.shot img{position:absolute;left:0;top:0;display:block}
+.shot .sky{will-change:transform}
+#flare{position:absolute;inset:0;width:1080px;height:1920px;mix-blend-mode:screen;pointer-events:none}
+#grain{position:absolute;inset:0;width:1080px;height:1920px;mix-blend-mode:overlay;opacity:.22;pointer-events:none}
+.grade{background:linear-gradient(180deg,rgba(0,0,0,.38) 0%,rgba(0,0,0,0) 15%,rgba(0,0,0,0) 55%,rgba(0,0,0,.6) 100%)}
