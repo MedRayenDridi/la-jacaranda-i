@@ -8,7 +8,7 @@ const eo = (x) => 1 - Math.pow(1 - x, 3);
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 // shots: seconds, scroll position of the journey at start and end, caption(s)
 const SHOTS = [
-  { d: 3.6, p: [0.945, 0.905], cap: [{ k: "JACARANDA 1 · SUR PLAN", h: "تحلم بدار بجنينة وبيسين في السكرة؟" }] },
+  { d: 3.6, p: [0.945, 0.905], cap: [{ k: "JACARANDA 1 · SUR PLAN", h: "تحلم بدار بجنينة وبيسين في سكرة؟" }] },
   { d: 4.8, p: [0.0, 0.17], cap: [{ k: "LA MAQUETTE", h: "من البلان…", to: 0.45 }, { k: "LA RÉALITÉ", h: "…للحقيقة", from: 0.52 }] },
   { d: 3.6, p: [0.17, 0.25], cap: [{ k: "01 · LE SÉJOUR", h: "صالون واسع وضو طبيعي" }] },
   { d: 3.6, p: [0.275, 0.36], cap: [{ k: "02 · LA CUISINE", h: "كوجينة مفتوحة على السفرة" }] },

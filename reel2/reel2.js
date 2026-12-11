@@ -9,9 +9,9 @@ const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 // at the frame centre, s = scale), sky drift in image pixels over the shot, flare path, caption
 const SHOTS = [
   { d: 3.6, img: "street", iw: 6400, ih: 2712, sky: true, drift: -140, c0: { x: 3150, y: 1880, s: 1.2 }, c1: { x: 3200, y: 1920, s: 1.36 }, flare: [0.82, 0.06, 0.62, 0.1],
-    cap: { k: "JACARANDA 1 · SUR PLAN", h: "تحلم بدار بجنينة وبيسين في السكرة؟" } },
+    cap: { k: "JACARANDA 1 · SUR PLAN", h: "تحلم بدار بجنينة وبيسين في سكرة؟" } },
   { d: 4.8, img: "corner", iw: 3200, ih: 2400, sky: true, drift: -120, c0: { x: 1980, y: 1250, s: 0.84 }, c1: { x: 2350, y: 1210, s: 0.92 }, flare: [0.95, 0.12, 0.7, 0.05],
-    cap: { k: "CHOTRANA 1 · LA SOUKRA", h: "معمار راقي في قلب السكرة" } },
+    cap: { k: "CHOTRANA 1 · LA SOUKRA", h: "معمار راقي في قلب سكرة" } },
   { d: 3.6, img: "facade", iw: 3200, ih: 2400, c0: { x: 2150, y: 1300, s: 0.86 }, c1: { x: 2380, y: 1330, s: 0.98 },
     cap: { k: "L'ARCHITECTURE", h: "واجهات بيضاء وأشجار جاكاراندا" } },
   { d: 3.6, img: "aerial", iw: 2952, ih: 6400, c0: { x: 1476, y: 2300, s: 0.62 }, c1: { x: 1476, y: 3500, s: 0.7 },
