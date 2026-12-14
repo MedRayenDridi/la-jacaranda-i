@@ -488,30 +488,34 @@
     };
   }
 
-  /* photographic facades: the promoter's own elevations (street side and entrance side), cut out of their sky,
-     laid over the outer facades of the ring so the model looks like the renders; at night the windows glow */
+  /* photographic facades: the promoter's own elevations (street side 444, entrance side 04), cut out of their sky
+     and laid over the outer facades of the ring, in tiles for sharpness. The west side follows the plan: the two
+     arched entrances and the car-park ramp sit where the plan puts them. At night each facade swaps to a baked
+     night version (moonlit plaster, lit window panes, light spilling round them, garden lights at the foot). */
   function photoFacades(scene, OX, OZ) {
     const ld = new T.TextureLoader(), grp = new T.Group(); scene.add(grp);
-    const tex = n => { const t = ld.load(SRC + "img/facade/" + n + ".webp"); t.encoding = T.sRGBEncoding; t.anisotropy = 8; t.wrapS = T.RepeatWrapping; return t; };
-    const K = { north: { day: tex("north"), night: tex("north_night"), ar: 4096 / 421, tile: 0 }, west: { day: tex("west"), night: tex("west_night"), ar: 4096 / 459, tile: 84 } };
+    const H = 576 / 56, aniso = 16, cache = {};
+    const tex = n => { if (cache[n]) return cache[n]; const t = ld.load(SRC + "img/facade/" + n + ".webp"); t.encoding = T.sRGBEncoding; t.anisotropy = aniso; return (cache[n] = t); };
     const mats = [];
-    const put = (k, x, z, ry, len, flip) => {
-      const k2 = K[k], tw = k2.tile || len, h = tw / k2.ar, rep = len / tw;
-      const g = new T.PlaneGeometry(len, h), uv = g.attributes.uv;
-      for (let i = 0; i < uv.count; i++) { let u = (uv.getX(i) - .5) * rep + .5; if (flip) u = 1 - u; uv.setX(i, u); }
-      const m = new T.MeshLambertMaterial({ map: k2.day, color: 0x404040, emissive: 0xffffff, emissiveMap: k2.day, emissiveIntensity: 1.1, alphaTest: .5 });
-      m.userData.k = k2; mats.push(m);
+    const side = (name, n, x, z, ry, len, flip) => {
+      const w = new T.Group(); w.position.set(x, 0, z); w.rotation.y = ry; grp.add(w);
+      const tw = len / n;
+      for (let i = 0; i < n; i++) {
+        const t = flip ? n - 1 - i : i, g = new T.PlaneGeometry(tw + .02, H);
+        if (flip) { const uv = g.attributes.uv; for (let j = 0; j < uv.count; j++) uv.setX(j, 1 - uv.getX(j)); }
+        const m = new T.MeshBasicMaterial({ map: tex(name + t), alphaTest: .5, toneMapped: false });
+        m.userData.n = name + t; mats.push(m);
+        const me = new T.Mesh(g, m); me.position.set(-len / 2 + tw * (i + .5), 1.2 + H / 2, 1.12); w.add(me);
+      }
       // the photo stops at the top of the hedges; a real hedge runs along the foot of the facade
-      const me = new T.Mesh(g, m); me.position.set(0, 1.2 + h / 2, 1.12);
-      const hedge = new T.Mesh(new T.BoxGeometry(len, 1.4, .8), M.hedge); hedge.position.set(0, .7, 1.5); hedge.castShadow = hedge.receiveShadow = true;
-      const w = new T.Group(); w.position.set(x, 0, z); w.rotation.y = ry; w.add(me, hedge); grp.add(w);
+      const hedge = new T.Mesh(new T.BoxGeometry(len, 1.4, .8), M.hedge); hedge.position.set(0, .7, 1.5); hedge.castShadow = hedge.receiveShadow = true; w.add(hedge);
     };
     const PI = Math.PI;
-    put("north", 0, -OZ, PI, 2 * OX - 4, false); put("north", 0, OZ, 0, 2 * OX - 4, true);
-    put("west", -OX, 0, -PI / 2, 2 * OZ, false); put("west", OX, 0, PI / 2, 2 * OZ, true);
-    return { set(n) { mats.forEach(m => { const k = m.userData.k; m.emissiveMap = n ? k.night : k.day; m.emissiveIntensity = n ? 1.5 : 1.1; m.color.setHex(n ? 0x7f8db0 : 0x404040); m.needsUpdate = true; }); } };
+    side("north", 2, 0, -OZ, PI, 2 * OX - 4, false); side("north", 2, 0, OZ, 0, 2 * OX - 4, true);
+    side("west", 4, -OX, 0, -PI / 2, 2 * OZ, false); side("east", 4, OX, 0, PI / 2, 2 * OZ, true);
+    let night = false;
+    return { set(n) { if (n === night) return; night = n; mats.forEach(m => { const old = m.map; m.map = tex(m.userData.n + (n ? "_night" : "")); m.needsUpdate = true; old.dispose(); }); } };
   }
-
   function build(THREE, scene, info) {
     T = THREE; mats(); BAG = {}; BASE = null; LAMPS = []; WINGS = []; STREET = [];
     const hits = [];
