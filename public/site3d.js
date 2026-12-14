@@ -563,7 +563,7 @@
       interior: P({ color: 0x2c2823, roughness: 1, emissive: 0xff8f33, emissiveIntensity: 0 }), led: P({ color: 0xf3efe6, roughness: .6, emissive: 0xffd6a3, emissiveIntensity: 0 }),
       rail: P({ color: 0xa9c4c4, roughness: .05, metalness: .2, transparent: true, opacity: .28, depthWrite: false }), roof: P({ color: 0xbdb8af, roughness: .95 }),
       deck: P({ color: 0x6e4c33, roughness: .75 }), soil: P({ color: 0x3b2b1d, roughness: 1 }),
-      gate: P({ color: 0x7d8f7c, roughness: .6, metalness: .1 }), door: P({ color: 0x2a1a10, roughness: .45 }),
+      void: P({ color: 0x050505, roughness: 1 }), gate: P({ color: 0x7d8f7c, roughness: .6, metalness: .1 }), door: P({ color: 0x2a1a10, roughness: .45 }),
       plant: P({ color: 0x2f5a1c, roughness: .85, flatShading: true }), leafy: P({ color: 0x4f7d26, roughness: .8, side: T.DoubleSide }),
     };
     let night = false; const grp = new T.Group(); grp.name = "residence"; scene.add(grp);
@@ -572,7 +572,7 @@
     try {
       const L = new T.GLTFLoader();
       if (T.DRACOLoader) { const d = new T.DRACOLoader(); d.setDecoderPath(SRC + "lib/draco/"); L.setDRACOLoader(d); }
-      L.load(SRC + "models/residence.glb?v=3", (g) => {
+      L.load(SRC + "models/residence.glb?v=4", (g) => {
         g.scene.traverse((o) => { if (!o.isMesh) return; const k = (o.material && o.material.name) || o.name.replace(/^residence_/, ""); if (MM[k]) o.material = MM[k];
           o.castShadow = !["glass", "rail", "interior", "led"].includes(k); o.receiveShadow = true; });
         grp.add(g.scene); apply();
@@ -626,8 +626,13 @@
     for (const zc of [-36.5, 4.5]) for (let k = 0; k < 6; k++) box("pave", 6, .16 * (k + 1), .45, 0, .08 * (k + 1), zc - 1.35 + k * .45);
     // —— private gardens and pools around the ring, hedges between plots, palms along the plot wall
     const WX0 = -58, WX1 = 60, WZ0 = -122, WZ1 = 120;
-    box("white", .3, 1.9, WZ1 - WZ0, WX1, .95, (WZ0 + WZ1) / 2); box("white", WX1 - WX0, 1.9, .3, (WX0 + WX1) / 2, .95, WZ1);
-    box("white", WX1 - WX0, 1.9, .3, (WX0 + WX1) / 2, .95, WZ0); box("white", .3, 1.9, WZ1 - WZ0, WX0, .95, (WZ0 + WZ1) / 2);
+    // plot boundary as in the promoter's renders: low white wall with a coping and a clipped hedge on top
+    // (gaps on the west side for the two pedestrian entrances and the car-park ramp)
+    const bound = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0);
+      box("white", alongX ? L : .35, .55, alongX ? .35 : L, cx, .275, cz); box("curb", alongX ? L + .1 : .45, .07, alongX ? .45 : L + .1, cx, .585, cz);
+      box("hedge", alongX ? L : .75, 1.25, alongX ? .75 : L, cx, 1.24, cz); };
+    bound(WX1, WZ0, WX1, WZ1); bound(WX0, WZ1, WX1, WZ1); bound(WX0, WZ0, WX1, WZ0);
+    [[WZ0, -66.05], [-61.95, -23.6], [-16.4, 39.95], [44.05, WZ1]].forEach(([a, b]) => bound(WX0, a, WX0, b));
     const pool = (x, z, w, d) => { box("deck", w + 3, .06, d + 3, x, .02, z); box("curb", w + .8, .14, d + .8, x, .06, z); box("water", w, .15, d, x, .12, z); };
     [-35, -14, 12, 33].forEach(x => { pool(x, -113, 8.5, 5.5); pool(x, 111, 8.5, 5.5); });
     [-82, -60, 28, 50].forEach(z => pool(53, z, 5.5, 9));
@@ -637,7 +642,7 @@
     for (let z = WZ0 + 12; z < WZ1 - 8; z += 14) { tree("palm", WX1 - 3, z, .85); if (Math.abs(z + 20) > 7 && Math.abs(z + 64) > 7 && Math.abs(z - 42) > 7) tree("palm", WX0 + 3, z, .85); }
     // west side: two pedestrian entrances with steps, and the car-park ramp going down (sortie sous-sol)
     for (const z of [-64, 42]) { box("pave", 12, .05, 5, -52, .02, z); for (let k = 0; k < 4; k++) box("pave", 1, .15 * (k + 1), 5, WX0 - 2 + k, .075 * (k + 1), z); box("gate", .1, 2.2, 3, WX0, 1.1, z); box("trim", .5, 2.6, .5, WX0, 1.3, z - 1.8); box("trim", .5, 2.6, .5, WX0, 1.3, z + 1.8); }
-    box("asphalt", 14, .05, 7, -51, -.6, -20, 0, 0, -.09); box("white", 14, .9, .25, -51, .2, -23.6); box("white", 14, .9, .25, -51, .2, -16.4); box("gate", .1, 2.6, 6.4, -44.2, 1.0, -20);
+    box("asphalt", 12.6, .05, 7, -52.4, .045, -20); box("curb", 12.6, .12, .25, -52.4, .06, -23.6); box("curb", 12.6, .12, .25, -52.4, .06, -16.4); box("white", 14, .9, .25, -51, .2, -23.6); box("white", 14, .9, .25, -51, .2, -16.4); box("gate", .1, 2.6, 6.4, -44.2, 1.0, -20);
     // —— the street (RUE) to the north, a side street to the west, parking along the street
     box("asphalt", 420, .05, 10, 0, 0, WZ0 - 9); box("brick", 420, .12, 3, 0, .06, WZ0 - 2.5); box("curb", 420, .16, .22, 0, .08, WZ0 - 4.1); box("curb", 420, .16, .22, 0, .08, WZ0 - 13.9); box("brick", 420, .12, 3, 0, .06, WZ0 - 15.5);
     for (let xl = -200; xl < 200; xl += 4) box("line", 2, .06, .14, xl, .005, WZ0 - 9);
