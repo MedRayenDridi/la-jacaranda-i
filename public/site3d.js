@@ -474,12 +474,12 @@
     });
     // palms along the plot wall and the street: crossed glow planes rising from the foot of the trunk
     const palmAt = [];
-    for (let x = -54; x < 58; x += 13) { palmAt.push([x, -119], [x + 6, 117]); }
-    for (let z = -110; z < 112; z += 14) { palmAt.push([57, z]); if (Math.abs(z + 20) > 7 && Math.abs(z + 64) > 7 && Math.abs(z - 42) > 7) palmAt.push([-55, z]); }
+    for (let x = -49; x < 54; x += 13) { palmAt.push([x, -121], [x + 6, 114.5]); }
+    for (let z = -112; z < 109.5; z += 14) { palmAt.push([53, z]); if (Math.abs(z) > 9 && Math.abs(Math.abs(z) - 51.3) > 8) palmAt.push([-50, z]); }
     palmAt.forEach(([x, z]) => { streetPool.put(quad(2.6, 2.6, mat4(x, .1, z, -Math.PI / 2))); });
-    for (let x = -150; x < 150; x += 11) streetPool.put(quad(3.2, 3.2, mat4(x, .1, -124.3, -Math.PI / 2)));
+    for (let x = -150; x < 150; x += 11) streetPool.put(quad(3.2, 3.2, mat4(x, .1, -126.3, -Math.PI / 2)));
     // pools glowing from inside
-    [[-35, -113, 8.5, 5.5], [-14, -113, 8.5, 5.5], [12, -113, 8.5, 5.5], [33, -113, 8.5, 5.5], [-35, 111, 8.5, 5.5], [-14, 111, 8.5, 5.5], [12, 111, 8.5, 5.5], [33, 111, 8.5, 5.5], [53, -82, 5.5, 9], [53, -60, 5.5, 9], [53, 28, 5.5, 9], [53, 50, 5.5, 9]]
+    [[-35.3, -118.4, 17.2, 6.6], [-13.3, -115.5, 10.7, 6.6], [10.7, -113.6, 10.5, 6.6], [33.4, -112.3, 17, 6.6], [-35.4, 111.8, 17, 6.6], [-13.4, 111.8, 11.1, 6.6], [10.6, 111.8, 10.7, 6.6], [34.3, 111.8, 17.2, 6.6], [52.2, 67.1, 6.8, 10.3], [52.2, 43.2, 6.8, 10.3], [52.2, -43.8, 6.8, 10.3], [52.2, -67.8, 6.8, 10.3]]
       .forEach(([x, z, w, d]) => pools.put(quad(w + 5, d + 5, mat4(x, .3, z, -Math.PI / 2))));
     // street lamps: light pools on the road and a halo at each head
     STREET.forEach(p => streetPool.put(quad(12, 12, mat4(p.x, .09, p.z, -Math.PI / 2))));
@@ -487,7 +487,7 @@
     // halos (lamp heads) and festoon bulbs over the patios, as one set of points
     const pts = [];
     STREET.forEach(p => pts.push(p.x, p.y - .1, p.z));
-    for (const [z0, z1] of [[-72, -49], [28, 60]]) for (let k = 0; k < 5; k++) {
+    for (const [z0, z1] of [[-68, -42], [42, 68]]) for (let k = 0; k < 5; k++) {
       const zs = z0 + (k + .5) * (z1 - z0) / 5, za = zs + ((k % 2) ? 2.5 : -2.5);
       for (let i = 0; i <= 40; i++) { const t = i / 40, x = -10.6 + 21.2 * t, y = 3.6 - Math.sin(Math.PI * t) * .9, z = zs + (za - zs) * Math.sin(Math.PI * t); pts.push(x, y, z); }
     }
@@ -495,7 +495,7 @@
     const bulbs = new T.Points(pg, new T.PointsMaterial({ map: halo, size: 1.1, sizeAttenuation: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, color: 0xffd9a8 }));
     bulbs.renderOrder = 4; grp.add(bulbs);
     // festoon poles at the corners of the patio lawns
-    for (const [z0, z1] of [[-72, -49], [28, 60]]) for (let k = 0; k < 5; k++) for (const sx of [-1, 1]) { const zs = z0 + (k + .5) * (z1 - z0) / 5; const pole = new T.Mesh(new T.CylinderGeometry(.04, .05, 3.7, 6), M.lampPost); pole.position.set(sx * 10.6, 1.85, zs); grp.add(pole); }
+    for (const [z0, z1] of [[-68, -42], [42, 68]]) for (let k = 0; k < 5; k++) for (const sx of [-1, 1]) { const zs = z0 + (k + .5) * (z1 - z0) / 5; const pole = new T.Mesh(new T.CylinderGeometry(.04, .05, 3.7, 6), M.lampPost); pole.position.set(sx * 10.6, 1.85, zs); grp.add(pole); }
     const keep = { glass: { e: M.glass.emissive.getHex(), m: M.glass.emissiveMap, i: M.glass.emissiveIntensity }, glow: M.lampGlow.emissiveIntensity, water: M.water.emissive.getHex() };
     return {
       set(n) {
@@ -586,7 +586,7 @@
     try {
       const L = new T.GLTFLoader();
       if (T.DRACOLoader) { const d = new T.DRACOLoader(); d.setDecoderPath(SRC + "lib/draco/"); L.setDRACOLoader(d); }
-      L.load(SRC + "models/residence.glb?v=4", (g) => {
+      L.load(SRC + "models/residence.glb?v=5", (g) => {
         g.scene.traverse((o) => { if (!o.isMesh) return; const k = (o.material && o.material.name) || o.name.replace(/^residence_/, ""); if (MM[k]) o.material = MM[k];
           if (k === "interior") roomIds(o.geometry);
           o.castShadow = !["glass", "rail", "interior", "led"].includes(k); o.receiveShadow = true; });
@@ -603,7 +603,7 @@
        central garden spine — two "patio jardin" courts and a middle lawn, with steps between them — private
        gardens with pools all round the outside, palms along the plot wall, the street (RUE) to the north and the
        entrances and car-park ramp on the west side. x = east, z = south, metres. */
-    const OX = 46, OZ = 103, IX = 18, IZ = 75;
+    const OX = 44.5, OZ = 107, IX = 16, IZ = 79;   // measured on the PLAN COMMERCIAL GENERAL (RDC / étages 1-2)
     const lay = (len) => { const parts = []; if (len < 16) { parts.push(["P", len]); return parts; } const n = Math.max(1, Math.round((len - 15) / 6.2)), w = (len - 15) / n; parts.push(["P", 7.5]); for (let i = 0; i < n; i++) parts.push(["B", w, { balcony: i % 3 === 1 }]); parts.push(["P", 7.5]); return parts; };
     // a straight facade run: centre (cx, cz), facing direction ry (0 = faces +z), length len
     const wing = (cx, cz, ry, len) => { WINGS.push([cx, cz, ry, len, lay(len)]); if (MODEL) return; BASE = new T.Matrix4().compose(new T.Vector3(cx, 0, cz), new T.Quaternion().setFromEuler(new T.Euler(0, ry, 0)), new T.Vector3(1, 1, 1)); let x = -len / 2; lay(len).forEach(([t, w, o]) => { if (t === "P") pavilion(x, w); else body(x, w, o || {}); x += w; }); BASE = null; };
@@ -614,19 +614,17 @@
       box("white", len, 10.4, DEPTH, 0, 5.2, -DEPTH / 2); box("trim", len + .1, .3, DEPTH + .1, 0, 10.55, -DEPTH / 2); box("roof", len - .4, .03, DEPTH - .4, 0, 10.71, -DEPTH / 2);
       BASE = null; });
     // facades on the inner courts
-    wing(-IX, -46, PI / 2, 58); wing(-IX, 46, PI / 2, 58); wing(IX, -46, -PI / 2, 58); wing(IX, 46, -PI / 2, 58);
-    wing(0, -IZ, 0, 2 * IX - 2); wing(0, IZ, PI, 2 * IX - 2);
+    wing(-IX, 0, PI / 2, 2 * IZ); wing(IX, 0, -PI / 2, 2 * IZ);
+    wing(0, -IZ, 0, 2 * IX); wing(0, IZ, PI, 2 * IX);
     // the two wings that step into the garden on each side (the narrow passage with steps between them)
-    for (const [z0, z1] of [[-44, -29], [-5, 14]]) for (const sx of [-1, 1]) {
-      wing(sx * 9, (z0 + z1) / 2, sx < 0 ? PI / 2 : -PI / 2, z1 - z0);
-      wing(sx * 13.5, z0, PI, 9); wing(sx * 13.5, z1, 0, 9);
-    }
+    // the four centre blocks standing into the court (D-x-2, E-x-2, C-x-2, F-x-2)
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { wing(sx * 4.9, sz * 21.2, -sx * PI / 2, 20.8); wing(sx * 10.45, sz * 31.6, sz > 0 ? 0 : PI, 11.1); wing(sx * 10.45, sz * 10.8, sz > 0 ? PI : 0, 11.1); }
     // grounds
     box("ground", 2400, .02, 2400, 0, -.04, 0);
     box("lawn", 118, .03, 244, 1, -.02, -1);
     // —— the central garden spine
-    box("pave", 6, .04, 150, 0, .01, 0);
-    for (const [z0, z1] of [[-72, -49], [28, 60]]) {
+    box("pave", 6, .04, 156, 0, .01, 0);
+    for (const [z0, z1] of [[-68, -42], [42, 68]]) {
       const zc = (z0 + z1) / 2, d = z1 - z0;
       box("pave", 22, .04, d + 6, 0, .012, zc); box("lawn", 16, .05, d, 0, .03, zc);
       box("lawn", 6.5, .05, d - 4, -13.5, .03, zc); box("lawn", 6.5, .05, d - 4, 13.5, .03, zc);
@@ -635,29 +633,30 @@
       for (const sz of [-1, 1]) { box("wood", 1.8, .08, .5, -4.2, .45, zc + sz * 3); box("wood", 1.8, .08, .5, 4.2, .45, zc + sz * 3); box("curb", .2, .45, .5, -4.9, .22, zc + sz * 3); box("curb", .2, .45, .5, 4.9, .22, zc + sz * 3); }
     }
     // middle lawn between the two passages, with four square planters
-    box("lawn", 34, .05, 21, 0, .03, -17); box("pave", 6, .05, 21, 0, .035, -17);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { box("curb", 2.4, .5, 2.4, sx * 9, .25, -17 + sz * 5.5); tree("bush", sx * 9, -17 + sz * 5.5, 1.1); }
-    // steps across the spine in the two passages
-    for (const zc of [-36.5, 4.5]) for (let k = 0; k < 6; k++) box("pave", 6, .16 * (k + 1), .45, 0, .08 * (k + 1), zc - 1.35 + k * .45);
+    box("lawn", 32, .05, 21.5, 0, .03, 0); box("pave", 6, .05, 21.5, 0, .035, 0); box("pave", 32, .05, 1.2, 0, .036, 0);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { box("curb", 2.4, .5, 2.4, sx * 9, .25, sz * 6.5); tree("bush", sx * 9, sz * 6.5, 1.1); }
+    // steps in the two passages between the centre blocks
+    for (const zc of [-21.2, 21.2]) for (let k = 0; k < 6; k++) box("pave", 6, .16 * (k + 1), .45, 0, .08 * (k + 1), zc - 1.35 + k * .45);
     // —— private gardens and pools around the ring, hedges between plots, palms along the plot wall
-    const WX0 = -58, WX1 = 60, WZ0 = -122, WZ1 = 120;
+    const WX0 = -53, WX1 = 56, WZ0 = -124, WZ1 = 117.5;
     // plot boundary as in the promoter's renders: low white wall with a coping and a clipped hedge on top
     // (gaps on the west side for the two pedestrian entrances and the car-park ramp)
     const bound = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0);
       box("white", alongX ? L : .35, .55, alongX ? .35 : L, cx, .275, cz); box("curb", alongX ? L + .1 : .45, .07, alongX ? .45 : L + .1, cx, .585, cz);
       box("hedge", alongX ? L : .75, 1.25, alongX ? .75 : L, cx, 1.24, cz); };
     bound(WX1, WZ0, WX1, WZ1); bound(WX0, WZ1, WX1, WZ1); bound(WX0, WZ0, WX1, WZ0);
-    [[WZ0, -66.05], [-61.95, -23.6], [-16.4, 39.95], [44.05, WZ1]].forEach(([a, b]) => bound(WX0, a, WX0, b));
+    [[WZ0, -55.4], [-47.2, -4.2], [4.2, 47.2], [55.4, WZ1]].forEach(([a, b]) => bound(WX0, a, WX0, b));
     const pool = (x, z, w, d) => { box("deck", w + 3, .06, d + 3, x, .02, z); box("curb", w + .8, .14, d + .8, x, .06, z); box("water", w, .15, d, x, .12, z); };
-    [-35, -14, 12, 33].forEach(x => { pool(x, -113, 8.5, 5.5); pool(x, 111, 8.5, 5.5); });
-    [-82, -60, 28, 50].forEach(z => pool(53, z, 5.5, 9));
-    for (let x = -46; x <= 46; x += 16) { box("hedge", .6, 1.3, 15, x, .65, -112); box("hedge", .6, 1.3, 15, x, .65, 111); }
-    for (let z = -100; z <= 100; z += 18) { box("hedge", 11, 1.3, .6, 54, .65, z); if (Math.abs(z + 20) > 6 && Math.abs(z + 64) > 6 && Math.abs(z - 42) > 6) box("hedge", 9, 1.3, .6, -52, .65, z); }
+    [[-35.3, -118.4, 17.2], [-13.3, -115.5, 10.7], [10.7, -113.6, 10.5], [33.4, -112.3, 17]].forEach(([x, z, l]) => pool(x, z, l, 6.6));
+    [[-35.4, 17], [-13.4, 11.1], [10.6, 10.7], [34.3, 17.2]].forEach(([x, l]) => pool(x, 111.8, l, 6.6));
+    [67.1, 43.2, -43.8, -67.8].forEach(z => pool(52.2, z, 6.8, 10.3));
+    for (const x of [-24.4, 0, 22.2]) { box("hedge", .6, 1.3, 14, x, .65, -115); box("hedge", .6, 1.3, 9, x, .65, 112.3); }
+    for (let z = -96; z <= 96; z += 16) { box("hedge", 10, 1.3, .6, 50.5, .65, z); if (Math.abs(z) > 8 && Math.abs(Math.abs(z) - 51.3) > 7) box("hedge", 7.5, 1.3, .6, -48.5, .65, z); }
     for (let x = WX0 + 4; x < WX1 - 2; x += 13) { tree("palm", x, WZ0 + 3, .85); tree("palm", x + 6, WZ1 - 3, .85); }
-    for (let z = WZ0 + 12; z < WZ1 - 8; z += 14) { tree("palm", WX1 - 3, z, .85); if (Math.abs(z + 20) > 7 && Math.abs(z + 64) > 7 && Math.abs(z - 42) > 7) tree("palm", WX0 + 3, z, .85); }
+    for (let z = WZ0 + 12; z < WZ1 - 8; z += 14) { tree("palm", WX1 - 3, z, .85); if (Math.abs(z) > 9 && Math.abs(Math.abs(z) - 51.3) > 8) tree("palm", WX0 + 3, z, .85); }
     // west side: two pedestrian entrances with steps, and the car-park ramp going down (sortie sous-sol)
-    for (const z of [-64, 42]) { box("pave", 12, .05, 5, -52, .02, z); for (let k = 0; k < 4; k++) box("pave", 1, .15 * (k + 1), 5, WX0 - 2 + k, .075 * (k + 1), z); box("gate", .1, 2.2, 3, WX0, 1.1, z); box("trim", .5, 2.6, .5, WX0, 1.3, z - 1.8); box("trim", .5, 2.6, .5, WX0, 1.3, z + 1.8); }
-    box("asphalt", 12.6, .05, 7, -52.4, .045, -20); box("curb", 12.6, .12, .25, -52.4, .06, -23.6); box("curb", 12.6, .12, .25, -52.4, .06, -16.4); box("white", 14, .9, .25, -51, .2, -23.6); box("white", 14, .9, .25, -51, .2, -16.4); box("gate", .1, 2.6, 6.4, -44.2, 1.0, -20);
+    for (const z of [-51.3, 51.3]) { box("pave", 9, .05, 6, -49, .02, z); for (let k = 0; k < 4; k++) box("pave", 1, .15 * (k + 1), 5, WX0 - 2 + k, .075 * (k + 1), z); box("gate", .1, 2.2, 3, WX0, 1.1, z); box("trim", .5, 2.6, .5, WX0, 1.3, z - 1.8); box("trim", .5, 2.6, .5, WX0, 1.3, z + 1.8); }
+    box("asphalt", 8.4, .05, 7, -49, .045, 0); box("curb", 8.4, .12, .25, -49, .06, -3.6); box("curb", 8.4, .12, .25, -49, .06, 3.6); box("white", 8.4, .9, .25, -49, .2, -3.75); box("white", 8.4, .9, .25, -49, .2, 3.75);
     // —— the street (RUE) to the north, a side street to the west, parking along the street
     box("asphalt", 420, .05, 10, 0, 0, WZ0 - 9); box("brick", 420, .12, 3, 0, .06, WZ0 - 2.5); box("curb", 420, .16, .22, 0, .08, WZ0 - 4.1); box("curb", 420, .16, .22, 0, .08, WZ0 - 13.9); box("brick", 420, .12, 3, 0, .06, WZ0 - 15.5);
     for (let xl = -200; xl < 200; xl += 4) box("line", 2, .06, .14, xl, .005, WZ0 - 9);
@@ -684,14 +683,15 @@
     for (let i = 0; i < 170; i++) { const a = Math.random() * Math.PI * 2, r = 330 + Math.random() * 60; farTree(Math.cos(a) * r, Math.sin(a) * r * 1.1, .9 + Math.random() * .7); }
     const L = 2 * OZ, FZ = OZ;
     const meshes = []; Object.entries(BAG).forEach(([k, list]) => { const geo = T.BufferGeometryUtils.mergeBufferGeometries(list); geo.computeBoundingSphere(); const m = new T.Mesh(geo, M[k]); m.name = k; if (!M[k].name) M[k].name = k; m.castShadow = !["lawn", "asphalt", "line", "brick", "pave", "water", "glassRail", "jacPetals"].includes(k); m.receiveShadow = true; if (M[k].alphaTest) m.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: M[k].map, alphaTest: .45 }); scene.add(m); meshes.push(m); });
-    if (MODEL) [[-OX, 0, -PI / 2, 2 * OZ], [OX, 0, PI / 2, 2 * OZ], [0, -OZ, PI, 2 * OX - 28], [0, OZ, 0, 2 * OX - 28], [-OX + 14, 0, PI / 2, 34], [OX - 14, 0, -PI / 2, 34]].forEach(([cx, cz, ry, len]) => WINGS.push([cx, cz, ry, len, []]));
+    if (MODEL) [[-OX, 0, -PI / 2, 2 * OZ], [OX, 0, PI / 2, 2 * OZ], [0, -OZ, PI, 2 * OX - 28], [0, OZ, 0, 2 * OX - 28]].forEach(([cx, cz, ry, len]) => WINGS.push([cx, cz, ry, len, []]));
     const SKY = sky(scene), NK = nightKit(scene), PF = MODEL ? residenceModel(scene) : photoFacades(scene, OX, OZ);
     // parking along the street
     const cars = [[-60, 0xf2f2f0], [-38, 0xb4a796], [-4, 0x8e9092], [21, 0xf2f2f0], [47, 0x3c3e42], [70, 0xb4a796]].map(([x, c], i) => ({ x, z: WZ0 - 5.6 - (i % 2) * 6.8, c, r: i % 2 ? Math.PI : 0 }));
     const fallbackCars = () => cars.forEach((k, i) => { const m = car(k.c, i % 3 === 2); m.position.set(k.x, 0, k.z); m.rotation.y = k.r; scene.add(m); });
-    // one invisible box per bloc for picking: west column A D E H (north to south), east column B C F G
-    const BLOCS = [["A", -1, -103, -60], ["D", -1, -60, -17], ["E", -1, -17, 40], ["H", -1, 40, 103], ["B", 1, -103, -60], ["C", 1, -60, -17], ["F", 1, -17, 40], ["G", 1, 40, 103]];
-    BLOCS.forEach(([b, sx, z0, z1]) => { const x0 = sx < 0 ? -OX - .6 : IX - 1, x1 = sx < 0 ? -IX + 1 : OX + .6; const corner = z0 === -103 || z1 === 103; const mat = new T.MeshBasicMaterial({ color: 0x7a55c0, transparent: true, opacity: 0, depthWrite: false }); const meshes = [], rects = [];
+    // one invisible box per bloc for picking, as on the plan commercial: west column H E D A (north, by the
+    // RUE, to south), east column G F C B
+    const BLOCS = [["H", -1, -107, -51.3], ["E", -1, -51.3, 0], ["D", -1, 0, 51.3], ["A", -1, 51.3, 107], ["G", 1, -107, -51.3], ["F", 1, -51.3, 0], ["C", 1, 0, 51.3], ["B", 1, 51.3, 107]];
+    BLOCS.forEach(([b, sx, z0, z1]) => { const x0 = sx < 0 ? -OX - .6 : IX - 1, x1 = sx < 0 ? -IX + 1 : OX + .6; const corner = z0 === -OZ || z1 === OZ; const mat = new T.MeshBasicMaterial({ color: 0x7a55c0, transparent: true, opacity: 0, depthWrite: false }); const meshes = [], rects = [];
       const add = (ax0, ax1, az0, az1) => { rects.push([ax0, ax1, az0, az1]); const hb = new T.Mesh(new T.BoxGeometry(ax1 - ax0, H3 + 1.6, az1 - az0), mat); hb.position.set((ax0 + ax1) / 2, (H3 + 1.6) / 2, (az0 + az1) / 2); hb.userData.bloc = b; scene.add(hb); meshes.push(hb); };
       add(x0, x1, z0, z1); if (corner) add(sx < 0 ? -IX : 0, sx < 0 ? 0 : IX, z0 < 0 ? -OZ - .6 : IZ, z0 < 0 ? -IZ : OZ + .6);
       hits.push({ b, meshes, rects, side: sx, pos: new T.Vector3((x0 + x1) / 2, H3 + 3.2, (z0 + z1) / 2) }); });
