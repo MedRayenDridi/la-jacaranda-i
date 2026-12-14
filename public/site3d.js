@@ -522,7 +522,9 @@
       const tw = len / n;
       for (let i = 0; i < n; i++) {
         const t = flip ? n - 1 - i : i, g = new T.PlaneGeometry(tw + .02, H);
-        if (flip) { const uv = g.attributes.uv; for (let j = 0; j < uv.count; j++) uv.setX(j, 1 - uv.getX(j)); }
+        // the street elevation ends 1.6 m short of its frame on one side: stretch that tile to the corner
+        const su = name === "north" && t === 1 ? .964 : 1, uv = g.attributes.uv;
+        for (let j = 0; j < uv.count; j++) { const u = uv.getX(j) * su; uv.setX(j, flip ? 1 - u : u); }
         const m = new T.MeshBasicMaterial({ map: tex(name + t), alphaTest: .5, toneMapped: false });
         m.userData.n = name + t; mats.push(m); S.ms.push(m);
         const me = new T.Mesh(g, m); me.position.set(-len / 2 + tw * (i + .5), 1.2 + H / 2, .03); w.add(me);
@@ -531,7 +533,8 @@
       const hedge = new T.Mesh(new T.BoxGeometry(len, 1.4, .8), M.hedge); hedge.position.set(0, .7, .45); hedge.castShadow = hedge.receiveShadow = true; const wh = new T.Group(); wh.position.copy(w.position); wh.rotation.y = ry; wh.add(hedge); grp.add(wh);
     };
     const PI = Math.PI;
-    side("north", 2, 0, -OZ, PI, 2 * OX - 4, false); side("north", 2, 0, OZ, 0, 2 * OX - 4, true);
+    // the street facades run the full width, corner to corner, so they meet the side facades with no gap
+    side("north", 2, 0, -OZ, PI, 2 * OX + .1, false); side("north", 2, 0, OZ, 0, 2 * OX + .1, true);
     side("west", 4, -OX, 0, -PI / 2, 2 * OZ, false); side("east", 4, OX, 0, PI / 2, 2 * OZ, true);
     let night = false; const v = new T.Vector3(), ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     return {
