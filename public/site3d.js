@@ -523,12 +523,12 @@
       for (let i = 0; i < n; i++) {
         const t = flip ? n - 1 - i : i, g = new T.PlaneGeometry(tw + .02, H);
         if (flip) { const uv = g.attributes.uv; for (let j = 0; j < uv.count; j++) uv.setX(j, 1 - uv.getX(j)); }
-        const m = new T.MeshBasicMaterial({ map: tex(name + t), alphaTest: .5, toneMapped: false, transparent: true });
+        const m = new T.MeshBasicMaterial({ map: tex(name + t), alphaTest: .5, toneMapped: false });
         m.userData.n = name + t; mats.push(m); S.ms.push(m);
-        const me = new T.Mesh(g, m); me.position.set(-len / 2 + tw * (i + .5), 1.2 + H / 2, 1.12); w.add(me);
+        const me = new T.Mesh(g, m); me.position.set(-len / 2 + tw * (i + .5), 1.2 + H / 2, .03); w.add(me);
       }
       // the photo stops at the top of the hedges; a real hedge runs along the foot of the facade
-      const hedge = new T.Mesh(new T.BoxGeometry(len, 1.4, .8), M.hedge); hedge.position.set(0, .7, 1.5); hedge.castShadow = hedge.receiveShadow = true; const wh = new T.Group(); wh.position.copy(w.position); wh.rotation.y = ry; wh.add(hedge); grp.add(wh);
+      const hedge = new T.Mesh(new T.BoxGeometry(len, 1.4, .8), M.hedge); hedge.position.set(0, .7, .45); hedge.castShadow = hedge.receiveShadow = true; const wh = new T.Group(); wh.position.copy(w.position); wh.rotation.y = ry; wh.add(hedge); grp.add(wh);
     };
     const PI = Math.PI;
     side("north", 2, 0, -OZ, PI, 2 * OX - 4, false); side("north", 2, 0, OZ, 0, 2 * OX - 4, true);
@@ -537,11 +537,7 @@
     return {
       // a photo facade only reads right seen from the front: whole sides switch, from the camera's heading,
       // between the photo (frontal views) and the 3D model (angled views), so nothing is ever half and half
-      update(cam) {
-        cam.getWorldDirection(v);
-        sides.forEach(S => { const d = Math.abs((cam.position.x - S.c.x) * S.nrm.x + (cam.position.z - S.c.z) * S.nrm.z);
-          const f = ss(.80, .92, -v.dot(S.nrm)) * ss(14, 24, d); S.w.visible = f > .01; S.ms.forEach(m => { m.opacity = f; m.depthWrite = f > .98; }); });
-      },
+      update() {},
       set(n) { if (n === night) return; night = n; mats.forEach(m => { const old = m.map; m.map = tex(m.userData.n + (n ? "_night" : "")); m.needsUpdate = true; old.dispose(); }); } };
   }
   function build(THREE, scene, info) {
@@ -557,7 +553,10 @@
     const wing = (cx, cz, ry, len) => { WINGS.push([cx, cz, ry, len, lay(len)]); BASE = new T.Matrix4().compose(new T.Vector3(cx, 0, cz), new T.Quaternion().setFromEuler(new T.Euler(0, ry, 0)), new T.Vector3(1, 1, 1)); let x = -len / 2; lay(len).forEach(([t, w, o]) => { if (t === "P") pavilion(x, w); else body(x, w, o || {}); x += w; }); BASE = null; };
     const PI = Math.PI;
     // outer facades
-    wing(-OX, 0, -PI / 2, 2 * OZ); wing(OX, 0, PI / 2, 2 * OZ); wing(0, -OZ, PI, 2 * OX - 4); wing(0, OZ, 0, 2 * OX - 4);
+    [[-OX, 0, -PI / 2, 2 * OZ], [OX, 0, PI / 2, 2 * OZ], [0, -OZ, PI, 2 * OX - 4], [0, OZ, 0, 2 * OX - 4]].forEach(([cx, cz, ry, len]) => {
+      BASE = new T.Matrix4().compose(new T.Vector3(cx, 0, cz), new T.Quaternion().setFromEuler(new T.Euler(0, ry, 0)), new T.Vector3(1, 1, 1));
+      box("white", len, 10.4, DEPTH, 0, 5.2, -DEPTH / 2); box("trim", len + .1, .3, DEPTH + .1, 0, 10.55, -DEPTH / 2); box("roof", len - .4, .03, DEPTH - .4, 0, 10.71, -DEPTH / 2);
+      BASE = null; });
     // facades on the inner courts
     wing(-IX, -46, PI / 2, 58); wing(-IX, 46, PI / 2, 58); wing(IX, -46, -PI / 2, 58); wing(IX, 46, -PI / 2, 58);
     wing(0, -IZ, 0, 2 * IX - 2); wing(0, IZ, PI, 2 * IX - 2);
