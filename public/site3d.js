@@ -550,18 +550,19 @@
   function residenceModel(scene) {
     const P = (o) => new T.MeshStandardMaterial(o);
     const MM = {
-      plaster: P({ color: 0xddd7cb, roughness: .92 }), trim: P({ color: 0xe8e3d8, roughness: .8 }), groove: P({ color: 0xa8a399, roughness: .95 }),
+      plaster: P({ color: 0xcfc8ba, roughness: .92 }), trim: P({ color: 0xdcd5c7, roughness: .8 }), groove: P({ color: 0xa8a399, roughness: .95 }),
       frame: P({ color: 0x1e1b17, roughness: .38, metalness: .55 }), glass: P({ color: 0x12191e, roughness: .04, metalness: .9, transparent: true, opacity: .62, envMapIntensity: 1.3 }),
-      interior: P({ color: 0x2c2823, roughness: 1, emissive: 0xffa24a, emissiveIntensity: 0 }), led: P({ color: 0xf3efe6, roughness: .6, emissive: 0xffd6a3, emissiveIntensity: 0 }),
+      interior: P({ color: 0x2c2823, roughness: 1, emissive: 0xff8f33, emissiveIntensity: 0 }), led: P({ color: 0xf3efe6, roughness: .6, emissive: 0xffd6a3, emissiveIntensity: 0 }),
       rail: P({ color: 0xa9c4c4, roughness: .05, metalness: .2, transparent: true, opacity: .28, depthWrite: false }), roof: P({ color: 0xbdb8af, roughness: .95 }),
       deck: P({ color: 0x6e4c33, roughness: .75 }), soil: P({ color: 0x3b2b1d, roughness: 1 }),
+      plant: P({ color: 0x2f5a1c, roughness: .85, flatShading: true }), leafy: P({ color: 0x4f7d26, roughness: .8, side: T.DoubleSide }),
     };
     let night = false; const grp = new T.Group(); grp.name = "residence"; scene.add(grp);
-    const apply = () => { MM.glass.opacity = night ? .3 : .62; MM.interior.emissiveIntensity = night ? 1.9 : 0; MM.interior.color.setHex(night ? 0x5a4a38 : 0x2c2823); MM.led.emissiveIntensity = night ? 2.6 : 0; };
+    const apply = () => { MM.glass.opacity = night ? .3 : .62; MM.interior.emissiveIntensity = night ? 1.25 : 0; MM.interior.color.setHex(night ? 0x5a4a38 : 0x2c2823); MM.led.emissiveIntensity = night ? 2.6 : 0; };
     try {
       const L = new T.GLTFLoader();
       if (T.DRACOLoader) { const d = new T.DRACOLoader(); d.setDecoderPath(SRC + "lib/draco/"); L.setDRACOLoader(d); }
-      L.load(SRC + "models/residence.glb?v=1", (g) => {
+      L.load(SRC + "models/residence.glb?v=2", (g) => {
         g.scene.traverse((o) => { if (!o.isMesh) return; const k = (o.material && o.material.name) || o.name.replace(/^residence_/, ""); if (MM[k]) o.material = MM[k];
           o.castShadow = !["glass", "rail", "interior", "led"].includes(k); o.receiveShadow = true; });
         grp.add(g.scene); apply();
