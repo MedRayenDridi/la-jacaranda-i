@@ -461,12 +461,13 @@
     const quad = (w, h, m4) => { const g = new T.PlaneGeometry(w, h); g.applyMatrix4(m4); return g; };
     const mat4 = (x, y, z, rx = 0, ry = 0) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, 0)), new T.Vector3(1, 1, 1));
     WINGS.forEach(([cx, cz, ry, len, parts]) => {
+      if (MODEL) parts = layModel(len);
       const W = mat4(cx, 0, cz, 0, ry); let x = -len / 2;
       parts.forEach(([t, w]) => {
         const pav = t === "P", zf = pav ? .66 : .06, H = pav ? 9.9 : 6.6;
         // washers on the piers: two per pavilion, one per bay
         (pav ? [x + 1.1, x + w - 1.1] : [x + .2]).forEach(px => wash.put(quad(2.4, H * .9, mat4(px, H * .45, zf).premultiply(W))));
-        cornice.put(quad(w, .16, mat4(x + w / 2, H - .32, zf + .1).premultiply(W)));
+        if (!MODEL) cornice.put(quad(w, .16, mat4(x + w / 2, H - .32, zf + .1).premultiply(W)));
         foot.put(quad(w, 2.6, mat4(x + w / 2, .1, zf + 1.3, Math.PI / 2).premultiply(W)));
         x += w;
       });
@@ -547,10 +548,17 @@
      recessed bronze windows, terraces with pergolas, balconies) and exported as one compressed glTF. Its
      materials are set here so they sit in the site's light; at night the rooms and the LED lines light up. */
   const MODEL = true;
+  // the Blender model's rhythm (kit.py facade()): wide end pavilions, pergola bays of 5.4 m between attic pavilions
+  function layModel(len) {
+    if (len < 16) return [["P", len]];
+    const rest = len - 16, n = Math.max(1, Math.round((rest - 5.4) / 12)), pw = 6.6 + (rest - 5.4 * (n + 1) - 6.6 * n) / n, out = [["P", 8]];
+    for (let i = 0; i < n; i++) out.push(["B", 5.4], ["P", pw]);
+    out.push(["B", 5.4], ["P", 8]); return out;
+  }
   function residenceModel(scene) {
     const P = (o) => new T.MeshStandardMaterial(o);
     const MM = {
-      plaster: P({ color: 0xcfc8ba, roughness: .92 }), trim: P({ color: 0xdcd5c7, roughness: .8 }), groove: P({ color: 0xa8a399, roughness: .95 }),
+      plaster: P({ color: 0xc6bfb1, roughness: .92 }), trim: P({ color: 0xd4cdbf, roughness: .8 }), groove: P({ color: 0xa8a399, roughness: .95 }),
       frame: P({ color: 0x1e1b17, roughness: .38, metalness: .55 }), glass: P({ color: 0x12191e, roughness: .04, metalness: .9, transparent: true, opacity: .62, envMapIntensity: 1.3 }),
       interior: P({ color: 0x2c2823, roughness: 1, emissive: 0xff8f33, emissiveIntensity: 0 }), led: P({ color: 0xf3efe6, roughness: .6, emissive: 0xffd6a3, emissiveIntensity: 0 }),
       rail: P({ color: 0xa9c4c4, roughness: .05, metalness: .2, transparent: true, opacity: .28, depthWrite: false }), roof: P({ color: 0xbdb8af, roughness: .95 }),
@@ -558,7 +566,8 @@
       plant: P({ color: 0x2f5a1c, roughness: .85, flatShading: true }), leafy: P({ color: 0x4f7d26, roughness: .8, side: T.DoubleSide }),
     };
     let night = false; const grp = new T.Group(); grp.name = "residence"; scene.add(grp);
-    const apply = () => { MM.glass.opacity = night ? .3 : .62; MM.interior.emissiveIntensity = night ? 1.25 : 0; MM.interior.color.setHex(night ? 0x5a4a38 : 0x2c2823); MM.led.emissiveIntensity = night ? 2.6 : 0; };
+    Object.values(MM).forEach(m => { if (m.metalness < .5) m.envMapIntensity = .35; });
+    const apply = () => { MM.glass.opacity = night ? .3 : .62; MM.interior.emissiveIntensity = night ? 1.25 : 0; MM.interior.color.setHex(night ? 0x5a4a38 : 0x2c2823); MM.led.emissiveIntensity = night ? 3.6 : 0; MM.plaster.color.setHex(night ? 0xb9b2a6 : 0xc6bfb1); };
     try {
       const L = new T.GLTFLoader();
       if (T.DRACOLoader) { const d = new T.DRACOLoader(); d.setDecoderPath(SRC + "lib/draco/"); L.setDRACOLoader(d); }
@@ -654,6 +663,7 @@
     for (let i = 0; i < 170; i++) { const a = Math.random() * Math.PI * 2, r = 330 + Math.random() * 60; farTree(Math.cos(a) * r, Math.sin(a) * r * 1.1, .9 + Math.random() * .7); }
     const L = 2 * OZ, FZ = OZ;
     const meshes = []; Object.entries(BAG).forEach(([k, list]) => { const geo = T.BufferGeometryUtils.mergeBufferGeometries(list); geo.computeBoundingSphere(); const m = new T.Mesh(geo, M[k]); m.name = k; if (!M[k].name) M[k].name = k; m.castShadow = !["lawn", "asphalt", "line", "brick", "pave", "water", "glassRail", "jacPetals"].includes(k); m.receiveShadow = true; if (M[k].alphaTest) m.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: M[k].map, alphaTest: .45 }); scene.add(m); meshes.push(m); });
+    if (MODEL) [[-OX, 0, -PI / 2, 2 * OZ], [OX, 0, PI / 2, 2 * OZ], [0, -OZ, PI, 2 * OX - 28], [0, OZ, 0, 2 * OX - 28], [-OX + 14, 0, PI / 2, 34], [OX - 14, 0, -PI / 2, 34]].forEach(([cx, cz, ry, len]) => WINGS.push([cx, cz, ry, len, []]));
     const SKY = sky(scene), NK = nightKit(scene), PF = MODEL ? residenceModel(scene) : photoFacades(scene, OX, OZ);
     // parking along the street
     const cars = [[-60, 0xf2f2f0], [-38, 0xb4a796], [-4, 0x8e9092], [21, 0xf2f2f0], [47, 0x3c3e42], [70, 0xb4a796]].map(([x, c], i) => ({ x, z: WZ0 - 5.6 - (i % 2) * 6.8, c, r: i % 2 ? Math.PI : 0 }));

@@ -289,7 +289,7 @@ async function openSite(){
   await new Promise(r=>setTimeout(r,30));
   const info=window.SITE3D.build(T,s,{});
   s.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(m=>{if(m&&"envMapIntensity"in m&&m.envMapIntensity>=1&&m.metalness<.5)m.envMapIntensity=.3})});
-  if(info.skyTexture&&!V.skyEnv){try{const pm=new T.PMREMGenerator(V.r),eq=info.skyTexture.clone();eq.mapping=T.EquirectangularReflectionMapping;eq.needsUpdate=true;V.skyEnv=pm.fromEquirectangular(eq).texture}catch(e){}}if(V.skyEnv)s.environment=V.skyEnv;V.site=info.hits;V.siteViews=info.views;loadCars(info,s);V.sunL=sun;V.hemiL=hemi;V.siteInfo=info;V.night=false;info.setNight&&info.setNight(false);
+  if(info.skyTexture&&!V.skyEnv){try{const pm=new T.PMREMGenerator(V.r),eq=info.skyTexture.clone();eq.mapping=T.EquirectangularReflectionMapping;eq.needsUpdate=true;V.skyEnv=pm.fromEquirectangular(eq).texture}catch(e){}}if(V.skyEnv)s.environment=V.skyEnv;V.site=info.hits;V.siteViews=info.views;loadCars(info,s);V.sunL=sun;V.hemiL=hemi;V.siteInfo=info;V.night=false;siteNight(false);
   $("#v3labs").innerHTML=V.site.map(o=>{const us=H.units().filter(u=>u.bloc===o.b),ok=us.filter(u=>H.status(u)==="dispo").length;return `<button class="lab" data-lb="${o.b}"><b>Bloc ${o.b}</b><small><i></i>${ok} dispo.</small></button>`}).join("");document.querySelectorAll("#v3labs .lab").forEach(l=>{l.onclick=()=>siteFocus(l.dataset.lb)});siteMap(info);
   V.cam.fov=50;V.cam.near=.1;V.cam.far=1500;V.cam.updateProjectionMatrix();V.ctl.minDistance=2;V.ctl.maxDistance=320;V.ctl.maxPolarAngle=Math.PI/2.03;V.ctl.enabled=true;
   {const v=info.views.corner;V.cam.position.set(-260,190,-330);V.ctl.target.set(0,0,0);V.ctl.update();setTimeout(()=>flyTo(v[0],v[1],4.2),200);document.querySelectorAll('#v3modes .tg[data-m="sv:corner"]').forEach(b=>b.setAttribute("aria-pressed",true))}
@@ -306,11 +306,11 @@ async function loadCars(info,s){
 }
 function siteNight(n){
   const T=THREE,s=V.scene,i=V.siteInfo;if(!i||!i.setNight)return;V.night=n;i.setNight(n);
-  s.fog.color.setHex(n?0x0d1424:0xe6ecee);s.fog.near=n?190:95;s.fog.far=n?620:300;
+  s.fog.color.setHex(n?0x0d1424:0xdfe7ee);s.fog.near=n?190:230;s.fog.far=n?620:760;
   s.environment=n?null:(V.skyEnv||V.env||null);
-  V.sunL.color.setHex(n?0x9fb4e6:0xfff0d6);V.sunL.intensity=n?(V.env?.38:.3):(V.env?2.6:2.1);V.sunL.position.set(n?50:-60,n?70:85,n?-40:55);
-  V.hemiL.color.setHex(n?0x3a4c78:0xcfe0f5);V.hemiL.groundColor.setHex(n?0x1c1a20:0x9c8f75);V.hemiL.intensity=n?.55:(V.env?.18:.55);
-  V.r.toneMappingExposure=n?1.05:.82;
+  V.sunL.color.setHex(n?0x8ea6dc:0xffd7a6);V.sunL.intensity=n?(V.env?.22:.18):(V.env?2.7:2.3);V.sunL.position.set(n?50:-150,n?70:62,n?-40:-42);
+  V.hemiL.color.setHex(n?0x2c3c64:0xb9d0ee);V.hemiL.groundColor.setHex(n?0x141318:0x7d6d55);V.hemiL.intensity=n?.28:(V.env?.22:.5);
+  V.r.toneMappingExposure=n?1.0:.74;
   const b=document.querySelector('#v3modes [data-m="dn"]');if(b){b.setAttribute("aria-pressed",n);b.querySelector("span").textContent=n?"Jour":"Nuit";b.querySelector("svg").innerHTML=n?'<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>':'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'}
 }
 const easeIO=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
