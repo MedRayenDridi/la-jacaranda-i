@@ -100,6 +100,25 @@
     M.jacPetals = new T.MeshStandardMaterial({ map: tx(cv(512, 512, (g, w, h) => { for (let i = 0; i < 2600; i++) { const a = rngJ() * 6.3, r = Math.pow(rngJ(), .7) * w * .48, x = w / 2 + Math.cos(a) * r, y = h / 2 + Math.sin(a) * r * .92; if (rngJ() > 1.15 - r / (w * .48)) { g.fillStyle = ["#8a70d6", "#9b83df", "#7a5fc8", "#b3a0ea", "#6e55b8"][i % 5]; g.save(); g.translate(x, y); g.rotate(rngJ() * 6.3); g.beginPath(); g.ellipse(0, 0, 3.4, 2, 0, 0, 6.3); g.fill(); g.restore(); } } })), alphaTest: .4, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 });
     M.jacBark = S({ roughness: .9, map: tx(cv(64, 256, (g, w, h) => { g.fillStyle = "#6d6157"; g.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { g.fillStyle = ["#5a4f46", "#7d7268", "#4d433b", "#857a6e"][i % 4]; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 6 + Math.random() * 22); } }), [2, 1]) });
     M.ok = true;
+    // ——— realistic lawn (fine blades, soft patches, no mowing stripes) and pool water (tiled basin seen through
+    // clear water, caustic light, rippled surface reflecting the sky)
+    M.lawn = S({ roughness: .95, map: tx(cv(1024, 1024, (g, w, h) => {
+      g.fillStyle = "#5b8a39"; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 40; i++) { const x = Math.random() * w, y = Math.random() * h, r = 60 + Math.random() * 160, gr = g.createRadialGradient(x, y, 0, x, y, r); const c = Math.random() < .5 ? "rgba(120,160,70," : "rgba(60,95,35,"; gr.addColorStop(0, c + ".22)"); gr.addColorStop(1, c + "0)"); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+      const cols = ["#4c7a2e", "#679a43", "#7cad52", "#41692a", "#5a8c3a", "#8bb862", "#3d6426"];
+      g.lineWidth = 1.2; for (let i = 0; i < 110000; i++) { const x = Math.random() * w, y = Math.random() * h, l = 3 + Math.random() * 5, a = (Math.random() - .5) * 1.1; g.strokeStyle = cols[i % 7]; g.globalAlpha = .5 + Math.random() * .4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(a) * l, y - Math.cos(a) * l); g.stroke(); }
+      g.globalAlpha = 1; }), [30, 30]) });
+    const poolMap = tx(cv(512, 512, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#5fcde3"); gr.addColorStop(.12, "#2aa6cc"); gr.addColorStop(.5, "#1a8fbb"); gr.addColorStop(.88, "#2aa6cc"); gr.addColorStop(1, "#5fcde3"); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      const gx = g.createLinearGradient(0, 0, w, 0); gx.addColorStop(0, "rgba(120,220,240,.55)"); gx.addColorStop(.1, "rgba(120,220,240,0)"); gx.addColorStop(.9, "rgba(120,220,240,0)"); gx.addColorStop(1, "rgba(120,220,240,.55)"); g.fillStyle = gx; g.fillRect(0, 0, w, h);
+      g.strokeStyle = "rgba(255,255,255,.09)"; g.lineWidth = 1; for (let i = 0; i <= w; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); }
+      g.strokeStyle = "rgba(220,250,255,.22)"; g.lineWidth = 2; for (let i = 0; i < 260; i++) { let x = Math.random() * w, y = Math.random() * h; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 4; k++) { x += (Math.random() - .5) * 26; y += (Math.random() - .5) * 26; g.lineTo(x, y); } g.stroke(); }
+    }));
+    poolMap.wrapS = poolMap.wrapT = T.ClampToEdgeWrapping;
+    const ripple = new T.CanvasTexture(cv(256, 256, (g, w, h) => { g.fillStyle = "rgb(128,128,255)"; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { const x = Math.random() * w, y = Math.random() * h, r = 4 + Math.random() * 14, gr = g.createRadialGradient(x - r * .3, y - r * .3, 0, x, y, r); gr.addColorStop(0, "rgba(150,150,255,.5)"); gr.addColorStop(1, "rgba(108,108,255,0)"); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); } }));
+    ripple.wrapS = ripple.wrapT = T.RepeatWrapping; ripple.repeat.set(3, 3);
+    M.water = new T.MeshStandardMaterial({ map: poolMap, roughness: .04, metalness: .05, envMapIntensity: 1.1, normalMap: ripple, normalScale: new T.Vector2(.35, .35) });
+
   }
 
   /* geometry bag: every piece is baked with BASE·local and merged per material at the end */
@@ -496,25 +515,34 @@
     const ld = new T.TextureLoader(), grp = new T.Group(); scene.add(grp);
     const H = 576 / 56, aniso = 16, cache = {};
     const tex = n => { if (cache[n]) return cache[n]; const t = ld.load(SRC + "img/facade/" + n + ".webp"); t.encoding = T.sRGBEncoding; t.anisotropy = aniso; return (cache[n] = t); };
-    const mats = [];
+    const mats = [], sides = [];
     const side = (name, n, x, z, ry, len, flip) => {
       const w = new T.Group(); w.position.set(x, 0, z); w.rotation.y = ry; grp.add(w);
+      const S = { w, ms: [], c: new T.Vector3(x, 5, z), nrm: new T.Vector3(Math.sin(ry), 0, Math.cos(ry)) }; sides.push(S);
       const tw = len / n;
       for (let i = 0; i < n; i++) {
         const t = flip ? n - 1 - i : i, g = new T.PlaneGeometry(tw + .02, H);
         if (flip) { const uv = g.attributes.uv; for (let j = 0; j < uv.count; j++) uv.setX(j, 1 - uv.getX(j)); }
-        const m = new T.MeshBasicMaterial({ map: tex(name + t), alphaTest: .5, toneMapped: false });
-        m.userData.n = name + t; mats.push(m);
+        const m = new T.MeshBasicMaterial({ map: tex(name + t), alphaTest: .5, toneMapped: false, transparent: true });
+        m.userData.n = name + t; mats.push(m); S.ms.push(m);
         const me = new T.Mesh(g, m); me.position.set(-len / 2 + tw * (i + .5), 1.2 + H / 2, 1.12); w.add(me);
       }
       // the photo stops at the top of the hedges; a real hedge runs along the foot of the facade
-      const hedge = new T.Mesh(new T.BoxGeometry(len, 1.4, .8), M.hedge); hedge.position.set(0, .7, 1.5); hedge.castShadow = hedge.receiveShadow = true; w.add(hedge);
+      const hedge = new T.Mesh(new T.BoxGeometry(len, 1.4, .8), M.hedge); hedge.position.set(0, .7, 1.5); hedge.castShadow = hedge.receiveShadow = true; const wh = new T.Group(); wh.position.copy(w.position); wh.rotation.y = ry; wh.add(hedge); grp.add(wh);
     };
     const PI = Math.PI;
     side("north", 2, 0, -OZ, PI, 2 * OX - 4, false); side("north", 2, 0, OZ, 0, 2 * OX - 4, true);
     side("west", 4, -OX, 0, -PI / 2, 2 * OZ, false); side("east", 4, OX, 0, PI / 2, 2 * OZ, true);
-    let night = false;
-    return { set(n) { if (n === night) return; night = n; mats.forEach(m => { const old = m.map; m.map = tex(m.userData.n + (n ? "_night" : "")); m.needsUpdate = true; old.dispose(); }); } };
+    let night = false; const v = new T.Vector3(), ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    return {
+      // a photo facade only reads right seen from the front: whole sides switch, from the camera's heading,
+      // between the photo (frontal views) and the 3D model (angled views), so nothing is ever half and half
+      update(cam) {
+        cam.getWorldDirection(v);
+        sides.forEach(S => { const d = Math.abs((cam.position.x - S.c.x) * S.nrm.x + (cam.position.z - S.c.z) * S.nrm.z);
+          const f = ss(.80, .92, -v.dot(S.nrm)) * ss(14, 24, d); S.w.visible = f > .01; S.ms.forEach(m => { m.opacity = f; m.depthWrite = f > .98; }); });
+      },
+      set(n) { if (n === night) return; night = n; mats.forEach(m => { const old = m.map; m.map = tex(m.userData.n + (n ? "_night" : "")); m.needsUpdate = true; old.dispose(); }); } };
   }
   function build(THREE, scene, info) {
     T = THREE; mats(); BAG = {}; BASE = null; LAMPS = []; WINGS = []; STREET = [];
@@ -606,7 +634,7 @@
       const add = (ax0, ax1, az0, az1) => { rects.push([ax0, ax1, az0, az1]); const hb = new T.Mesh(new T.BoxGeometry(ax1 - ax0, H3 + 1.6, az1 - az0), mat); hb.position.set((ax0 + ax1) / 2, (H3 + 1.6) / 2, (az0 + az1) / 2); hb.userData.bloc = b; scene.add(hb); meshes.push(hb); };
       add(x0, x1, z0, z1); if (corner) add(sx < 0 ? -IX : 0, sx < 0 ? 0 : IX, z0 < 0 ? -OZ - .6 : IZ, z0 < 0 ? -IZ : OZ + .6);
       hits.push({ b, meshes, rects, side: sx, pos: new T.Vector3((x0 + x1) / 2, H3 + 3.2, (z0 + z1) / 2) }); });
-    return { hits, L, cars, plan: { lot: [WX0, WX1, WZ0, WZ1], ring: [OX, OZ, IX, IZ] }, fallbackCars, skyTexture: SKY.day, setNight(n) { SKY.set(n); NK.set(n); PF.set(n); },
+    return { hits, L, cars, plan: { lot: [WX0, WX1, WZ0, WZ1], ring: [OX, OZ, IX, IZ] }, fallbackCars, skyTexture: SKY.day, setNight(n) { SKY.set(n); NK.set(n); PF.set(n); }, update(cam) { PF.update(cam); },
       views: { street: [[-24, 1.7, WZ0 - 6], [-6, 5, -OZ]], corner: [[WX0 - 8, 2.4, WZ0 - 9], [-30, 5, -95]], air: [[-115, 95, -150], [0, 0, -5]], park: [[0, 7.5, -71], [0, 1.5, -12]], facade: [[-OX - 30, 6, -40], [-OX, 5.5, -40]] } };
   }
   window.SITE3D = { build };

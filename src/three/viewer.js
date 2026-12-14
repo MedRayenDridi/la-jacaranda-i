@@ -52,7 +52,7 @@ function loop(){
   const T=THREE,clk=new T.Clock();
   const tick=()=>{V.raf=requestAnimationFrame(tick);const dtm=Math.min(clk.getDelta(),.05);
     if(V.intro)introStep(dtm);else if(V.fly)flyStep(dtm);else if(V.touring)tourStep(dtm);else if(V.walk)walkStep(dtm);else{V.ctl.update();if(V.site){V.idle+=dtm;if(V.idle>14&&!V.ctl.autoRotate){V.ctl.autoRotate=true;V.ctl.autoRotateSpeed=.35}}}
-    if(V.site){siteLabels();siteMapCam()}
+    if(V.site){siteLabels();siteMapCam();V.siteInfo&&V.siteInfo.update&&V.siteInfo.update(V.cam)}
     V.r.render(V.scene,V.cam)};tick();
 }
 async function open3D(u,src){
