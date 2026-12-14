@@ -312,7 +312,7 @@ function siteNight(n){
   s.fog.color.setHex(n?0x0d1424:0xdfe7ee);s.fog.near=n?190:230;s.fog.far=n?620:760;
   s.environment=n?null:(V.skyEnv||V.env||null);
   V.sunL.color.setHex(n?0x8ea6dc:0xffcf98);V.sunL.intensity=n?(V.env?.22:.18):(V.env?2.1:1.9);V.sunL.position.set(n?50:-115,n?70:58,n?-40:-115);
-  V.hemiL.color.setHex(n?0x2c3c64:0xb9d0ee);V.hemiL.groundColor.setHex(n?0x141318:0x7d6d55);V.hemiL.intensity=n?.28:(V.env?.3:.55);
+  V.hemiL.color.setHex(n?0x2c3c64:0xb9d0ee);V.hemiL.groundColor.setHex(n?0x141318:0x7d6d55);V.hemiL.intensity=n?.2:(V.env?.3:.55);
   V.r.toneMappingExposure=n?1.0:.68;if(V.ao)V.ao.strength=n?.6:.95;
   const b=document.querySelector('#v3modes [data-m="dn"]');if(b){b.setAttribute("aria-pressed",n);b.querySelector("span").textContent=n?"Jour":"Nuit";b.querySelector("svg").innerHTML=n?'<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>':'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'}
 }

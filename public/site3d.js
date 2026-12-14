@@ -435,7 +435,7 @@
   /* night: lit windows, glowing bollards with light pools, underwater pool light */
   function nightKit(scene) {
     const warm = tx(cv(64, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#ffd9a0"); gr.addColorStop(.5, "#ffb866"); gr.addColorStop(1, "#c9813e"); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = "rgba(120,70,30,.35)"; g.fillRect(0, 0, w * .16, h); g.fillRect(w * .84, 0, w * .16, h); }));
-    const pool = new T.CanvasTexture(cv(128, 128, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, "rgba(255,200,130,.85)"); gr.addColorStop(.35, "rgba(255,180,110,.35)"); gr.addColorStop(1, "rgba(255,170,100,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); }));
+    const pool = new T.CanvasTexture(cv(128, 128, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, "rgba(255,200,130,.6)"); gr.addColorStop(.3, "rgba(255,180,110,.22)"); gr.addColorStop(.65, "rgba(255,175,105,.06)"); gr.addColorStop(1, "rgba(255,170,100,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); }));
     const halo = new T.CanvasTexture(cv(64, 64, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, "rgba(255,236,200,1)"); gr.addColorStop(.25, "rgba(255,210,150,.45)"); gr.addColorStop(1, "rgba(255,200,140,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); }));
     const grp = new T.Group(); grp.visible = false; scene.add(grp);
     const poolMat = new T.MeshBasicMaterial({ map: pool, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -2 });
@@ -451,9 +451,9 @@
     const add = (mat) => { const list = []; return { list, put(g) { list.push(g.index ? g.toNonIndexed() : g); }, done() { if (!list.length) return; const m = new T.Mesh(T.BufferGeometryUtils.mergeBufferGeometries(list), mat); m.renderOrder = 3; m.frustumCulled = false; grp.add(m); } }; };
     // every glow fades out on all four sides, so a light plane never shows a hard rectangle edge
     const glowTex = (draw, w = 64, h = 128, top = true, sides = true) => { const t = new T.CanvasTexture(cv(w, h, (g, W, H) => { draw(g, W, H); g.globalCompositeOperation = "destination-in"; if (sides) { const gx = g.createLinearGradient(0, 0, W, 0); gx.addColorStop(0, "rgba(0,0,0,0)"); gx.addColorStop(.3, "rgba(0,0,0,1)"); gx.addColorStop(.7, "rgba(0,0,0,1)"); gx.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gx; g.fillRect(0, 0, W, H); } if (top) { const gy = g.createLinearGradient(0, 0, 0, H); gy.addColorStop(0, "rgba(0,0,0,0)"); gy.addColorStop(.45, "rgba(0,0,0,1)"); gy.addColorStop(1, "rgba(0,0,0,1)"); g.fillStyle = gy; g.fillRect(0, 0, W, H); } g.globalCompositeOperation = "source-over"; })); return t; };
-    const washT = glowTex((g, w, h) => { const gr = g.createRadialGradient(w / 2, h, 0, w / 2, h, h); gr.addColorStop(0, "rgba(255,206,140,.5)"); gr.addColorStop(.35, "rgba(255,190,120,.18)"); gr.addColorStop(1, "rgba(255,180,110,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+    const washT = glowTex((g, w, h) => { const gr = g.createRadialGradient(w / 2, h, 0, w / 2, h, h); gr.addColorStop(0, MODEL ? "rgba(255,200,135,.34)" : "rgba(255,206,140,.5)"); gr.addColorStop(.35, MODEL ? "rgba(255,190,120,.1)" : "rgba(255,190,120,.18)"); gr.addColorStop(1, "rgba(255,180,110,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
     const lineT = glowTex((g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "rgba(255,210,150,0)"); gr.addColorStop(.5, "rgba(255,214,160,1)"); gr.addColorStop(1, "rgba(255,210,150,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, 4, 32, false, false);
-    const footT = glowTex((g, w, h) => { const gr = g.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, "rgba(255,196,130,.35)"); gr.addColorStop(1, "rgba(255,190,120,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, 4, 64, false, false);
+    const footT = glowTex((g, w, h) => { const gr = g.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, MODEL ? "rgba(255,196,130,.16)" : "rgba(255,196,130,.35)"); gr.addColorStop(1, "rgba(255,190,120,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, 4, 64, false, false);
     const palmT = glowTex((g, w, h) => { const gr = g.createRadialGradient(w / 2, h, 0, w / 2, h, h * 1.05); gr.addColorStop(0, "rgba(255,226,170,.45)"); gr.addColorStop(.5, "rgba(255,200,130,.12)"); gr.addColorStop(1, "rgba(255,190,120,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, 32, 128);
     const poolT = glowTex((g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, "rgba(90,220,255,.75)"); gr.addColorStop(.6, "rgba(60,190,240,.25)"); gr.addColorStop(1, "rgba(40,170,230,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, 64, 64, false);
     const am = (map) => new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: true, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
@@ -466,7 +466,7 @@
       parts.forEach(([t, w]) => {
         const pav = t === "P", zf = pav ? .66 : .06, H = pav ? 9.9 : 6.6;
         // washers on the piers: two per pavilion, one per bay
-        (pav ? [x + 1.1, x + w - 1.1] : [x + .2]).forEach(px => wash.put(quad(2.4, H * .9, mat4(px, H * .45, zf).premultiply(W))));
+        (pav ? [x + .45, x + w - .45] : (MODEL ? [] : [x + .2])).forEach(px => wash.put(quad(MODEL ? 3.2 : 2.4, MODEL ? H * .6 : H * .9, mat4(px, MODEL ? H * .3 : H * .45, zf + (MODEL ? .12 : 0)).premultiply(W))));
         if (!MODEL) cornice.put(quad(w, .16, mat4(x + w / 2, H - .32, zf + .1).premultiply(W)));
         foot.put(quad(w, 2.6, mat4(x + w / 2, .1, zf + 1.3, Math.PI / 2).premultiply(W)));
         x += w;
@@ -476,7 +476,7 @@
     const palmAt = [];
     for (let x = -54; x < 58; x += 13) { palmAt.push([x, -119], [x + 6, 117]); }
     for (let z = -110; z < 112; z += 14) { palmAt.push([57, z]); if (Math.abs(z + 20) > 7 && Math.abs(z + 64) > 7 && Math.abs(z - 42) > 7) palmAt.push([-55, z]); }
-    palmAt.forEach(([x, z]) => { for (const ry of [0, Math.PI / 2]) palms.put(quad(2.2, 7.5, mat4(x, 3.75, z, 0, ry))); streetPool.put(quad(3.2, 3.2, mat4(x, .1, z, -Math.PI / 2))); });
+    palmAt.forEach(([x, z]) => { streetPool.put(quad(2.6, 2.6, mat4(x, .1, z, -Math.PI / 2))); });
     for (let x = -150; x < 150; x += 11) streetPool.put(quad(3.2, 3.2, mat4(x, .1, -124.3, -Math.PI / 2)));
     // pools glowing from inside
     [[-35, -113, 8.5, 5.5], [-14, -113, 8.5, 5.5], [12, -113, 8.5, 5.5], [33, -113, 8.5, 5.5], [-35, 111, 8.5, 5.5], [-14, 111, 8.5, 5.5], [12, 111, 8.5, 5.5], [33, 111, 8.5, 5.5], [53, -82, 5.5, 9], [53, -60, 5.5, 9], [53, 28, 5.5, 9], [53, 50, 5.5, 9]]
@@ -567,13 +567,28 @@
       plant: P({ color: 0x2f5a1c, roughness: .85, flatShading: true }), leafy: P({ color: 0x4f7d26, roughness: .8, side: T.DoubleSide }),
     };
     let night = false; const grp = new T.Group(); grp.name = "residence"; scene.add(grp);
+    // one random number per window (connected piece of the "interior" mesh)
+    function roomIds(g) {
+      const n = g.attributes.position.count, P = new Int32Array(n).map((_, i) => i), f = (i) => { while (P[i] !== i) { P[i] = P[P[i]]; i = P[i]; } return i; };
+      const ix = g.index ? g.index.array : null, tri = ix ? ix.length : n;
+      for (let t = 0; t < tri; t += 3) { const a = f(ix ? ix[t] : t), b = f(ix ? ix[t + 1] : t + 1), c = f(ix ? ix[t + 2] : t + 2); P[b] = a; P[f(c)] = a; }
+      const r = new Float32Array(n); for (let i = 0; i < n; i++) { const k = f(i); r[i] = (Math.sin(k * 12.9898) * 43758.5453) % 1; if (r[i] < 0) r[i] += 1; }
+      g.setAttribute("rnd", new T.BufferAttribute(r, 1));
+    }
+    MM.interior.onBeforeCompile = (sh) => {
+      sh.vertexShader = "attribute float rnd;\nvarying float vRnd;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvRnd = rnd;");
+      sh.fragmentShader = "varying float vRnd;\n" + sh.fragmentShader.replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+        float on = step(.32, vRnd); float lv = fract(vRnd * 17.31);
+        totalEmissiveRadiance *= on * (.35 + .85 * lv) * mix(vec3(1., .78, .55), vec3(1., .93, .82), fract(vRnd * 5.7));`);
+    };
     Object.values(MM).forEach(m => { if (m.metalness < .5) m.envMapIntensity = .35; });
-    const apply = () => { MM.glass.opacity = night ? .3 : .62; MM.interior.emissiveIntensity = night ? 1.25 : 0; MM.interior.color.setHex(night ? 0x5a4a38 : 0x2c2823); MM.led.emissiveIntensity = night ? 3.6 : 0; MM.plaster.color.setHex(night ? 0xb9b2a6 : 0xc6bfb1); };
+    const apply = () => { MM.glass.opacity = night ? .3 : .62; MM.interior.emissiveIntensity = night ? 1.7 : 0; MM.interior.color.setHex(night ? 0x1d1a17 : 0x2c2823); MM.led.emissiveIntensity = night ? .12 : 0; MM.plaster.color.setHex(night ? 0xb9b2a6 : 0xc6bfb1); };
     try {
       const L = new T.GLTFLoader();
       if (T.DRACOLoader) { const d = new T.DRACOLoader(); d.setDecoderPath(SRC + "lib/draco/"); L.setDRACOLoader(d); }
       L.load(SRC + "models/residence.glb?v=4", (g) => {
         g.scene.traverse((o) => { if (!o.isMesh) return; const k = (o.material && o.material.name) || o.name.replace(/^residence_/, ""); if (MM[k]) o.material = MM[k];
+          if (k === "interior") roomIds(o.geometry);
           o.castShadow = !["glass", "rail", "interior", "led"].includes(k); o.receiveShadow = true; });
         grp.add(g.scene); apply();
       });
