@@ -563,6 +563,7 @@
       interior: P({ color: 0x2c2823, roughness: 1, emissive: 0xff8f33, emissiveIntensity: 0 }), led: P({ color: 0xf3efe6, roughness: .6, emissive: 0xffd6a3, emissiveIntensity: 0 }),
       rail: P({ color: 0xa9c4c4, roughness: .05, metalness: .2, transparent: true, opacity: .28, depthWrite: false }), roof: P({ color: 0xbdb8af, roughness: .95 }),
       deck: P({ color: 0x6e4c33, roughness: .75 }), soil: P({ color: 0x3b2b1d, roughness: 1 }),
+      gate: P({ color: 0x7d8f7c, roughness: .6, metalness: .1 }), door: P({ color: 0x2a1a10, roughness: .45 }),
       plant: P({ color: 0x2f5a1c, roughness: .85, flatShading: true }), leafy: P({ color: 0x4f7d26, roughness: .8, side: T.DoubleSide }),
     };
     let night = false; const grp = new T.Group(); grp.name = "residence"; scene.add(grp);
@@ -571,7 +572,7 @@
     try {
       const L = new T.GLTFLoader();
       if (T.DRACOLoader) { const d = new T.DRACOLoader(); d.setDecoderPath(SRC + "lib/draco/"); L.setDRACOLoader(d); }
-      L.load(SRC + "models/residence.glb?v=2", (g) => {
+      L.load(SRC + "models/residence.glb?v=3", (g) => {
         g.scene.traverse((o) => { if (!o.isMesh) return; const k = (o.material && o.material.name) || o.name.replace(/^residence_/, ""); if (MM[k]) o.material = MM[k];
           o.castShadow = !["glass", "rail", "interior", "led"].includes(k); o.receiveShadow = true; });
         grp.add(g.scene); apply();
