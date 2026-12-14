@@ -2,6 +2,8 @@
    Two rows of classical white buildings facing each other across a central street, traced from the
    promoter's renders. Geometry is merged by material for speed. window.SITE3D.build(THREE, scene, info). */
 (function () {
+  // folder this script was served from, to find the facade photos next to it
+  const SRC = (document.currentScript && document.currentScript.src) ? new URL(".", document.currentScript.src).href : "";
   let T, BAG, BASE, LAMPS = [], WINGS = [], STREET = [];
   const M = {};
   const cv = (w, h, d) => { const c = document.createElement("canvas"); c.width = w; c.height = h; d(c.getContext("2d"), w, h); return c; };
@@ -486,6 +488,30 @@
     };
   }
 
+  /* photographic facades: the promoter's own elevations (street side and entrance side), cut out of their sky,
+     laid over the outer facades of the ring so the model looks like the renders; at night the windows glow */
+  function photoFacades(scene, OX, OZ) {
+    const ld = new T.TextureLoader(), grp = new T.Group(); scene.add(grp);
+    const tex = n => { const t = ld.load(SRC + "img/facade/" + n + ".webp"); t.encoding = T.sRGBEncoding; t.anisotropy = 8; t.wrapS = T.RepeatWrapping; return t; };
+    const K = { north: { day: tex("north"), night: tex("north_night"), ar: 4096 / 421, tile: 0 }, west: { day: tex("west"), night: tex("west_night"), ar: 4096 / 459, tile: 84 } };
+    const mats = [];
+    const put = (k, x, z, ry, len, flip) => {
+      const k2 = K[k], tw = k2.tile || len, h = tw / k2.ar, rep = len / tw;
+      const g = new T.PlaneGeometry(len, h), uv = g.attributes.uv;
+      for (let i = 0; i < uv.count; i++) { let u = (uv.getX(i) - .5) * rep + .5; if (flip) u = 1 - u; uv.setX(i, u); }
+      const m = new T.MeshLambertMaterial({ map: k2.day, color: 0x404040, emissive: 0xffffff, emissiveMap: k2.day, emissiveIntensity: 1.1, alphaTest: .5 });
+      m.userData.k = k2; mats.push(m);
+      // the photo stops at the top of the hedges; a real hedge runs along the foot of the facade
+      const me = new T.Mesh(g, m); me.position.set(0, 1.2 + h / 2, 1.12);
+      const hedge = new T.Mesh(new T.BoxGeometry(len, 1.4, .8), M.hedge); hedge.position.set(0, .7, 1.5); hedge.castShadow = hedge.receiveShadow = true;
+      const w = new T.Group(); w.position.set(x, 0, z); w.rotation.y = ry; w.add(me, hedge); grp.add(w);
+    };
+    const PI = Math.PI;
+    put("north", 0, -OZ, PI, 2 * OX - 4, false); put("north", 0, OZ, 0, 2 * OX - 4, true);
+    put("west", -OX, 0, -PI / 2, 2 * OZ, false); put("west", OX, 0, PI / 2, 2 * OZ, true);
+    return { set(n) { mats.forEach(m => { const k = m.userData.k; m.emissiveMap = n ? k.night : k.day; m.emissiveIntensity = n ? 1.5 : 1.1; m.color.setHex(n ? 0x7f8db0 : 0x404040); m.needsUpdate = true; }); } };
+  }
+
   function build(THREE, scene, info) {
     T = THREE; mats(); BAG = {}; BASE = null; LAMPS = []; WINGS = []; STREET = [];
     const hits = [];
@@ -566,7 +592,7 @@
     for (let i = 0; i < 170; i++) { const a = Math.random() * Math.PI * 2, r = 330 + Math.random() * 60; farTree(Math.cos(a) * r, Math.sin(a) * r * 1.1, .9 + Math.random() * .7); }
     const L = 2 * OZ, FZ = OZ;
     const meshes = []; Object.entries(BAG).forEach(([k, list]) => { const geo = T.BufferGeometryUtils.mergeBufferGeometries(list); geo.computeBoundingSphere(); const m = new T.Mesh(geo, M[k]); m.name = k; if (!M[k].name) M[k].name = k; m.castShadow = !["lawn", "asphalt", "line", "brick", "pave", "water", "glassRail", "jacPetals"].includes(k); m.receiveShadow = true; if (M[k].alphaTest) m.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: M[k].map, alphaTest: .45 }); scene.add(m); meshes.push(m); });
-    const SKY = sky(scene), NK = nightKit(scene);
+    const SKY = sky(scene), NK = nightKit(scene), PF = photoFacades(scene, OX, OZ);
     // parking along the street
     const cars = [[-60, 0xf2f2f0], [-38, 0xb4a796], [-4, 0x8e9092], [21, 0xf2f2f0], [47, 0x3c3e42], [70, 0xb4a796]].map(([x, c], i) => ({ x, z: WZ0 - 5.6 - (i % 2) * 6.8, c, r: i % 2 ? Math.PI : 0 }));
     const fallbackCars = () => cars.forEach((k, i) => { const m = car(k.c, i % 3 === 2); m.position.set(k.x, 0, k.z); m.rotation.y = k.r; scene.add(m); });
@@ -576,7 +602,7 @@
       const add = (ax0, ax1, az0, az1) => { rects.push([ax0, ax1, az0, az1]); const hb = new T.Mesh(new T.BoxGeometry(ax1 - ax0, H3 + 1.6, az1 - az0), mat); hb.position.set((ax0 + ax1) / 2, (H3 + 1.6) / 2, (az0 + az1) / 2); hb.userData.bloc = b; scene.add(hb); meshes.push(hb); };
       add(x0, x1, z0, z1); if (corner) add(sx < 0 ? -IX : 0, sx < 0 ? 0 : IX, z0 < 0 ? -OZ - .6 : IZ, z0 < 0 ? -IZ : OZ + .6);
       hits.push({ b, meshes, rects, side: sx, pos: new T.Vector3((x0 + x1) / 2, H3 + 3.2, (z0 + z1) / 2) }); });
-    return { hits, L, cars, plan: { lot: [WX0, WX1, WZ0, WZ1], ring: [OX, OZ, IX, IZ] }, fallbackCars, skyTexture: SKY.day, setNight(n) { SKY.set(n); NK.set(n); },
+    return { hits, L, cars, plan: { lot: [WX0, WX1, WZ0, WZ1], ring: [OX, OZ, IX, IZ] }, fallbackCars, skyTexture: SKY.day, setNight(n) { SKY.set(n); NK.set(n); PF.set(n); },
       views: { street: [[-24, 1.7, WZ0 - 6], [-6, 5, -OZ]], corner: [[WX0 - 8, 2.4, WZ0 - 9], [-30, 5, -95]], air: [[-115, 95, -150], [0, 0, -5]], park: [[0, 7.5, -71], [0, 1.5, -12]], facade: [[-OX - 30, 6, -40], [-OX, 5.5, -40]] } };
   }
   window.SITE3D = { build };
