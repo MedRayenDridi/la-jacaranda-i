@@ -428,13 +428,14 @@
     // ——— architectural lighting, merged into a few meshes: wall washers up the facades, a warm line under the
     // cornices, a glow along the foot of the walls, uplit palms, glowing pools, street lamps, string lights over the patios
     const add = (mat) => { const list = []; return { list, put(g) { list.push(g.index ? g.toNonIndexed() : g); }, done() { if (!list.length) return; const m = new T.Mesh(T.BufferGeometryUtils.mergeBufferGeometries(list), mat); m.renderOrder = 3; m.frustumCulled = false; grp.add(m); } }; };
-    const glowTex = (draw, w = 64, h = 128) => { const t = new T.CanvasTexture(cv(w, h, draw)); return t; };
-    const washT = glowTex((g, w, h) => { const gr = g.createRadialGradient(w / 2, h, 0, w / 2, h, h); gr.addColorStop(0, "rgba(255,206,140,.95)"); gr.addColorStop(.35, "rgba(255,190,120,.42)"); gr.addColorStop(1, "rgba(255,180,110,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
-    const lineT = glowTex((g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "rgba(255,210,150,0)"); gr.addColorStop(.5, "rgba(255,214,160,1)"); gr.addColorStop(1, "rgba(255,210,150,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, 4, 32);
-    const footT = glowTex((g, w, h) => { const gr = g.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, "rgba(255,196,130,.55)"); gr.addColorStop(1, "rgba(255,190,120,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, 4, 64);
-    const palmT = glowTex((g, w, h) => { const gr = g.createRadialGradient(w / 2, h, 0, w / 2, h, h * 1.05); gr.addColorStop(0, "rgba(255,226,170,.9)"); gr.addColorStop(.5, "rgba(255,200,130,.3)"); gr.addColorStop(1, "rgba(255,190,120,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, 32, 128);
-    const poolT = glowTex((g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, "rgba(90,220,255,.75)"); gr.addColorStop(.6, "rgba(60,190,240,.25)"); gr.addColorStop(1, "rgba(40,170,230,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, 64, 64);
-    const am = (map) => new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
+    // every glow fades out on all four sides, so a light plane never shows a hard rectangle edge
+    const glowTex = (draw, w = 64, h = 128, top = true, sides = true) => { const t = new T.CanvasTexture(cv(w, h, (g, W, H) => { draw(g, W, H); g.globalCompositeOperation = "destination-in"; if (sides) { const gx = g.createLinearGradient(0, 0, W, 0); gx.addColorStop(0, "rgba(0,0,0,0)"); gx.addColorStop(.3, "rgba(0,0,0,1)"); gx.addColorStop(.7, "rgba(0,0,0,1)"); gx.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gx; g.fillRect(0, 0, W, H); } if (top) { const gy = g.createLinearGradient(0, 0, 0, H); gy.addColorStop(0, "rgba(0,0,0,0)"); gy.addColorStop(.45, "rgba(0,0,0,1)"); gy.addColorStop(1, "rgba(0,0,0,1)"); g.fillStyle = gy; g.fillRect(0, 0, W, H); } g.globalCompositeOperation = "source-over"; })); return t; };
+    const washT = glowTex((g, w, h) => { const gr = g.createRadialGradient(w / 2, h, 0, w / 2, h, h); gr.addColorStop(0, "rgba(255,206,140,.5)"); gr.addColorStop(.35, "rgba(255,190,120,.18)"); gr.addColorStop(1, "rgba(255,180,110,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+    const lineT = glowTex((g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "rgba(255,210,150,0)"); gr.addColorStop(.5, "rgba(255,214,160,1)"); gr.addColorStop(1, "rgba(255,210,150,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, 4, 32, false, false);
+    const footT = glowTex((g, w, h) => { const gr = g.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, "rgba(255,196,130,.35)"); gr.addColorStop(1, "rgba(255,190,120,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, 4, 64, false, false);
+    const palmT = glowTex((g, w, h) => { const gr = g.createRadialGradient(w / 2, h, 0, w / 2, h, h * 1.05); gr.addColorStop(0, "rgba(255,226,170,.45)"); gr.addColorStop(.5, "rgba(255,200,130,.12)"); gr.addColorStop(1, "rgba(255,190,120,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, 32, 128);
+    const poolT = glowTex((g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, "rgba(90,220,255,.75)"); gr.addColorStop(.6, "rgba(60,190,240,.25)"); gr.addColorStop(1, "rgba(40,170,230,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, 64, 64, false);
+    const am = (map) => new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: true, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
     const wash = add(am(washT)), cornice = add(am(lineT)), foot = add(am(footT)), palms = add(am(palmT)), pools = add(am(poolT)), streetPool = add(poolMat);
     const quad = (w, h, m4) => { const g = new T.PlaneGeometry(w, h); g.applyMatrix4(m4); return g; };
     const mat4 = (x, y, z, rx = 0, ry = 0) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, 0)), new T.Vector3(1, 1, 1));
@@ -453,8 +454,8 @@
     const palmAt = [];
     for (let x = -54; x < 58; x += 13) { palmAt.push([x, -119], [x + 6, 117]); }
     for (let z = -110; z < 112; z += 14) { palmAt.push([57, z]); if (Math.abs(z + 20) > 7 && Math.abs(z + 64) > 7 && Math.abs(z - 42) > 7) palmAt.push([-55, z]); }
-    for (let x = -150; x < 150; x += 11) palmAt.push([x, -124.3]);
     palmAt.forEach(([x, z]) => { for (const ry of [0, Math.PI / 2]) palms.put(quad(2.2, 7.5, mat4(x, 3.75, z, 0, ry))); streetPool.put(quad(3.2, 3.2, mat4(x, .1, z, -Math.PI / 2))); });
+    for (let x = -150; x < 150; x += 11) streetPool.put(quad(3.2, 3.2, mat4(x, .1, -124.3, -Math.PI / 2)));
     // pools glowing from inside
     [[-35, -113, 8.5, 5.5], [-14, -113, 8.5, 5.5], [12, -113, 8.5, 5.5], [33, -113, 8.5, 5.5], [-35, 111, 8.5, 5.5], [-14, 111, 8.5, 5.5], [12, 111, 8.5, 5.5], [33, 111, 8.5, 5.5], [53, -82, 5.5, 9], [53, -60, 5.5, 9], [53, 28, 5.5, 9], [53, 50, 5.5, 9]]
       .forEach(([x, z, w, d]) => pools.put(quad(w + 5, d + 5, mat4(x, .3, z, -Math.PI / 2))));
