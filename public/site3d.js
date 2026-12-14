@@ -543,6 +543,33 @@
       update() {},
       set(n) { if (n === night) return; night = n; mats.forEach(m => { const old = m.map; m.map = tex(m.userData.n + (n ? "_night" : "")); m.needsUpdate = true; old.dispose(); }); } };
   }
+  /* the residence itself, modelled in Blender from the promoter's renders and plan (pilasters, cornices, attics,
+     recessed bronze windows, terraces with pergolas, balconies) and exported as one compressed glTF. Its
+     materials are set here so they sit in the site's light; at night the rooms and the LED lines light up. */
+  const MODEL = true;
+  function residenceModel(scene) {
+    const P = (o) => new T.MeshStandardMaterial(o);
+    const MM = {
+      plaster: P({ color: 0xddd7cb, roughness: .92 }), trim: P({ color: 0xe8e3d8, roughness: .8 }), groove: P({ color: 0xa8a399, roughness: .95 }),
+      frame: P({ color: 0x1e1b17, roughness: .38, metalness: .55 }), glass: P({ color: 0x12191e, roughness: .04, metalness: .9, transparent: true, opacity: .62, envMapIntensity: 1.3 }),
+      interior: P({ color: 0x2c2823, roughness: 1, emissive: 0xffa24a, emissiveIntensity: 0 }), led: P({ color: 0xf3efe6, roughness: .6, emissive: 0xffd6a3, emissiveIntensity: 0 }),
+      rail: P({ color: 0xa9c4c4, roughness: .05, metalness: .2, transparent: true, opacity: .28, depthWrite: false }), roof: P({ color: 0xbdb8af, roughness: .95 }),
+      deck: P({ color: 0x6e4c33, roughness: .75 }), soil: P({ color: 0x3b2b1d, roughness: 1 }),
+    };
+    let night = false; const grp = new T.Group(); grp.name = "residence"; scene.add(grp);
+    const apply = () => { MM.glass.opacity = night ? .3 : .62; MM.interior.emissiveIntensity = night ? 1.9 : 0; MM.interior.color.setHex(night ? 0x5a4a38 : 0x2c2823); MM.led.emissiveIntensity = night ? 2.6 : 0; };
+    try {
+      const L = new T.GLTFLoader();
+      if (T.DRACOLoader) { const d = new T.DRACOLoader(); d.setDecoderPath(SRC + "lib/draco/"); L.setDRACOLoader(d); }
+      L.load(SRC + "models/residence.glb?v=1", (g) => {
+        g.scene.traverse((o) => { if (!o.isMesh) return; const k = (o.material && o.material.name) || o.name.replace(/^residence_/, ""); if (MM[k]) o.material = MM[k];
+          o.castShadow = !["glass", "rail", "interior", "led"].includes(k); o.receiveShadow = true; });
+        grp.add(g.scene); apply();
+      });
+    } catch (e) { console.warn("residence model", e); }
+    return { set(n) { night = n; apply(); }, update() {} };
+  }
+
   function build(THREE, scene, info) {
     T = THREE; mats(); BAG = {}; BASE = null; LAMPS = []; WINGS = []; STREET = [];
     const hits = [];
@@ -553,10 +580,10 @@
     const OX = 46, OZ = 103, IX = 18, IZ = 75;
     const lay = (len) => { const parts = []; if (len < 16) { parts.push(["P", len]); return parts; } const n = Math.max(1, Math.round((len - 15) / 6.2)), w = (len - 15) / n; parts.push(["P", 7.5]); for (let i = 0; i < n; i++) parts.push(["B", w, { balcony: i % 3 === 1 }]); parts.push(["P", 7.5]); return parts; };
     // a straight facade run: centre (cx, cz), facing direction ry (0 = faces +z), length len
-    const wing = (cx, cz, ry, len) => { WINGS.push([cx, cz, ry, len, lay(len)]); BASE = new T.Matrix4().compose(new T.Vector3(cx, 0, cz), new T.Quaternion().setFromEuler(new T.Euler(0, ry, 0)), new T.Vector3(1, 1, 1)); let x = -len / 2; lay(len).forEach(([t, w, o]) => { if (t === "P") pavilion(x, w); else body(x, w, o || {}); x += w; }); BASE = null; };
+    const wing = (cx, cz, ry, len) => { WINGS.push([cx, cz, ry, len, lay(len)]); if (MODEL) return; BASE = new T.Matrix4().compose(new T.Vector3(cx, 0, cz), new T.Quaternion().setFromEuler(new T.Euler(0, ry, 0)), new T.Vector3(1, 1, 1)); let x = -len / 2; lay(len).forEach(([t, w, o]) => { if (t === "P") pavilion(x, w); else body(x, w, o || {}); x += w; }); BASE = null; };
     const PI = Math.PI;
     // outer facades
-    [[-OX, 0, -PI / 2, 2 * OZ], [OX, 0, PI / 2, 2 * OZ], [0, -OZ, PI, 2 * OX - 4], [0, OZ, 0, 2 * OX - 4]].forEach(([cx, cz, ry, len]) => {
+    if (!MODEL) [[-OX, 0, -PI / 2, 2 * OZ], [OX, 0, PI / 2, 2 * OZ], [0, -OZ, PI, 2 * OX - 4], [0, OZ, 0, 2 * OX - 4]].forEach(([cx, cz, ry, len]) => {
       BASE = new T.Matrix4().compose(new T.Vector3(cx, 0, cz), new T.Quaternion().setFromEuler(new T.Euler(0, ry, 0)), new T.Vector3(1, 1, 1));
       box("white", len, 10.4, DEPTH, 0, 5.2, -DEPTH / 2); box("trim", len + .1, .3, DEPTH + .1, 0, 10.55, -DEPTH / 2); box("roof", len - .4, .03, DEPTH - .4, 0, 10.71, -DEPTH / 2);
       BASE = null; });
@@ -626,7 +653,7 @@
     for (let i = 0; i < 170; i++) { const a = Math.random() * Math.PI * 2, r = 330 + Math.random() * 60; farTree(Math.cos(a) * r, Math.sin(a) * r * 1.1, .9 + Math.random() * .7); }
     const L = 2 * OZ, FZ = OZ;
     const meshes = []; Object.entries(BAG).forEach(([k, list]) => { const geo = T.BufferGeometryUtils.mergeBufferGeometries(list); geo.computeBoundingSphere(); const m = new T.Mesh(geo, M[k]); m.name = k; if (!M[k].name) M[k].name = k; m.castShadow = !["lawn", "asphalt", "line", "brick", "pave", "water", "glassRail", "jacPetals"].includes(k); m.receiveShadow = true; if (M[k].alphaTest) m.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: M[k].map, alphaTest: .45 }); scene.add(m); meshes.push(m); });
-    const SKY = sky(scene), NK = nightKit(scene), PF = photoFacades(scene, OX, OZ);
+    const SKY = sky(scene), NK = nightKit(scene), PF = MODEL ? residenceModel(scene) : photoFacades(scene, OX, OZ);
     // parking along the street
     const cars = [[-60, 0xf2f2f0], [-38, 0xb4a796], [-4, 0x8e9092], [21, 0xf2f2f0], [47, 0x3c3e42], [70, 0xb4a796]].map(([x, c], i) => ({ x, z: WZ0 - 5.6 - (i % 2) * 6.8, c, r: i % 2 ? Math.PI : 0 }));
     const fallbackCars = () => cars.forEach((k, i) => { const m = car(k.c, i % 3 === 2); m.position.set(k.x, 0, k.z); m.rotation.y = k.r; scene.add(m); });
