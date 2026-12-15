@@ -210,7 +210,7 @@ const ldb = document.getElementById('ldb'), ldp = document.getElementById('ldp')
 const mgr = new THREE.LoadingManager();
 const draco = new DRACOLoader().setDecoderPath('./vendor/draco/');
 const loader = new GLTFLoader(mgr).setDRACOLoader(draco);
-loader.load('residence.glb?v=5', g => {
+loader.load('residence.glb?v=6', g => {
   const root = g.scene;
   root.traverse(o => {
     if (!o.isMesh) return;
@@ -223,6 +223,12 @@ loader.load('residence.glb?v=5', g => {
     if (/water/.test(n)) { m.envMapIntensity = 1.2; m.roughness = .05; }
     if (/rail|guard/.test(n)) { m.transparent = true; m.opacity = Math.min(m.opacity, .3); m.depthWrite = false; m.envMapIntensity = 1.2; }
     if (/bloom|leaf|hedge|cypress|palm|plant|leafy/.test(n)) { m.envMapIntensity = .25; m.side = THREE.DoubleSide; }
+    if (/^leaf_/.test(n)) {   // alpha-cut foliage cards
+      m.transparent = false; m.alphaTest = .5; m.depthWrite = true; m.roughness = .8; m.metalness = 0;
+      const T = { leaf_ash: [.82, .95, .7], leaf_bloom: [1, .86, .95], leaf_frond: [.62, .78, .5], leaf_cyp: [.45, .62, .4], leaf_shrub: [.75, .95, .7] }[n];
+      if (T) m.color.setRGB(...T);
+      o.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: m.map, alphaTest: .5 });
+    }
     if (/plaster|trim|groove|roof/.test(n)) { m.envMapIntensity = .35; m.color.multiplyScalar(.82); }
     if (/soil_far/.test(n)) { m.color.setRGB(.8,.78,.7); if (m.map) { m.map.repeat.set(.23, .23); } if (m.normalMap) { m.normalMap.repeat.set(.23, .23); } }
     if (/soil_far/.test(n)) { o.castShadow = false; }
