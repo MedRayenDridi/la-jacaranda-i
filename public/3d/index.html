@@ -153,13 +153,14 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const mobile = matchMedia('(pointer:coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.6 : 2));
 renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .62;
+renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
@@ -169,39 +170,57 @@ controls.enableDamping = true; controls.dampingFactor = .07; controls.maxPolarAn
 controls.minDistance = 8; controls.maxDistance = 230; controls.target.set(0, 4, 0);
 controls.autoRotate = true; controls.autoRotateSpeed = .35;
 
-// sky + sun
-const sky = new Sky(); const U = sky.material.uniforms;
+// studio backdrop (catalogue palette), presentation disc, lights
 const dome = new THREE.Mesh(new THREE.SphereGeometry(2500, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
   uniforms: { top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, bot: { value: new THREE.Color() } },
   vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-  fragmentShader: 'uniform vec3 top,mid,bot; varying vec3 vP; void main(){ float h=vP.y; vec3 c = h>0. ? mix(mid, top, pow(clamp(h*1.6,0.,1.),.7)) : bot; gl_FragColor=vec4(c,1.); }' }));
+  fragmentShader: 'uniform vec3 top,mid,bot; varying vec3 vP; void main(){ float h=vP.y; vec3 c = h>0. ? mix(mid, top, smoothstep(0.,.55,h)) : mix(mid, bot, smoothstep(0.,.08,-h)); gl_FragColor=vec4(c,1.); }' }));
 scene.add(dome);
-const sun = new THREE.DirectionalLight(0xfff1dc, 3.2);
+const DISC = 79;
+const stage = new THREE.Group(); scene.add(stage);
+const discMat = new THREE.MeshStandardMaterial({ color: 0xf6f8fc, roughness: .55, metalness: 0 });
+const disc = new THREE.Mesh(new THREE.CylinderGeometry(DISC, DISC - .6, 2.4, 192, 1), discMat);
+disc.position.y = -1.27; disc.receiveShadow = true; stage.add(disc);
+const lip = new THREE.Mesh(new THREE.TorusGeometry(DISC - .05, .16, 10, 256), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .3 }));
+lip.rotation.x = Math.PI / 2; lip.position.y = -.07; stage.add(lip);
+const band = new THREE.Mesh(new THREE.CylinderGeometry(DISC + .02, DISC - .58, .5, 192, 1, true), new THREE.MeshStandardMaterial({ color: 0x9cc0ee, roughness: .6 }));
+band.position.y = -1.9; stage.add(band);                                     // sky-blue band on the base edge
+const floor = new THREE.Mesh(new THREE.CircleGeometry(1600, 96), new THREE.MeshStandardMaterial({ color: 0xeef3fa, roughness: 1 }));
+floor.rotation.x = -Math.PI / 2; floor.position.y = -9; floor.receiveShadow = true; stage.add(floor);
+const ringG = new THREE.RingGeometry(DISC + 14, DISC + 14.35, 256);
+const ring = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: 0x9cc0ee, transparent: true, opacity: .55 }));
+ring.rotation.x = -Math.PI / 2; ring.position.y = -8.97; stage.add(ring);
+const ring2 = new THREE.Mesh(new THREE.RingGeometry(DISC + 32, DISC + 32.25, 256), new THREE.MeshBasicMaterial({ color: 0x9cc0ee, transparent: true, opacity: .28 }));
+ring2.rotation.x = -Math.PI / 2; ring2.position.y = -8.97; stage.add(ring2);
+
+const sun = new THREE.DirectionalLight(0xfff1dc, 3.2);                      // key: raking light that draws the mouldings
 sun.castShadow = true; sun.shadow.mapSize.set(mobile ? 2048 : 4096, mobile ? 2048 : 4096);
-const sc = sun.shadow.camera; sc.left = -72; sc.right = 72; sc.top = 72; sc.bottom = -72; sc.near = 10; sc.far = 700;
-sun.shadow.bias = -.0004; sun.shadow.normalBias = .06; sun.shadow.radius = 3;
+const sc = sun.shadow.camera; sc.left = -95; sc.right = 95; sc.top = 95; sc.bottom = -95; sc.near = 50; sc.far = 700; sc.updateProjectionMatrix();
+sun.shadow.bias = -.00025; sun.shadow.normalBias = .045; sun.shadow.radius = 2.5;
 scene.add(sun, sun.target);
-const hemi = new THREE.HemisphereLight(0xcfe0ff, 0x8a7a62, .55); scene.add(hemi);
+const fill = new THREE.DirectionalLight(0xdce8ff, .55); scene.add(fill, fill.target);   // cool fill from the opposite side
+const rim = new THREE.DirectionalLight(0xffffff, .35); scene.add(rim, rim.target);      // back light to separate the silhouette
+const hemi = new THREE.HemisphereLight(0xdfe9f8, 0xcfc6b6, .5); scene.add(hemi);
 const pmrem = new THREE.PMREMGenerator(renderer);
-let envRT = null;
+const envTex = pmrem.fromScene(new RoomEnvironment(), .04).texture;
+scene.environment = envTex;
 const TIMES = {
-  day:  { elev: 34, az: 236, turb: 2.5, ray: 1.1, exp: .78, sunI: 3.6, sunC: 0xfff0d8, hemiI: .32, env: .3, fog: 0xc4d4e6, top: 0x3d74c4, mid: 0xc4d4e6, bot: 0xc4d4e6 },
-  dusk: { elev: 9,  az: 250, turb: 5, ray: 2.4, exp: .74, sunI: 2.8, sunC: 0xffa860, hemiI: .2, env: .28, fog: 0xe8b596, top: 0x2b3f78, mid: 0xe8b596, bot: 0xe8b596 },
+  day:  { elev: 40, az: 232, exp: 1.12, sunI: 7.5, sunC: 0xfff1de, fillI: .5, rimI: .45, hemiI: .5, env: .12,
+          top: 0x2a62bd, mid: 0xcfe0f5, bot: 0x8db0e2, floor: 0x93b4e3, disc: 0xf8fafd, fogN: 300, fogF: 1100 },
+  dusk: { elev: 13, az: 250, exp: 1.08, sunI: 6.5, sunC: 0xffa45e, fillI: .4, rimI: .3, hemiI: .35, env: .09,
+          top: 0x0b2552, mid: 0xe2b49a, bot: 0xc2b3bf, floor: 0xc4b8c6, disc: 0xf3eee9, fogN: 280, fogF: 1000 },
 };
 function setTime(k) {
   const t = TIMES[k];
-  U.turbidity.value = t.turb; U.rayleigh.value = t.ray; U.mieCoefficient.value = .004; U.mieDirectionalG.value = .8;
   const s = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - t.elev), THREE.MathUtils.degToRad(t.az));
-  U.sunPosition.value.copy(s);
   sun.position.copy(s).multiplyScalar(400); sun.target.position.set(0, 0, 0);
-  sun.intensity = t.sunI; sun.color.set(t.sunC); hemi.intensity = t.hemiI; renderer.toneMappingExposure = t.exp;
+  fill.position.set(-s.x, .6, -s.z).normalize().multiplyScalar(300); rim.position.set(-s.z, .8, s.x).normalize().multiplyScalar(300);
+  sun.intensity = t.sunI; sun.color.set(t.sunC); fill.intensity = t.fillI; rim.intensity = t.rimI; hemi.intensity = t.hemiI;
+  renderer.toneMappingExposure = t.exp;
   const du = dome.material.uniforms; du.top.value.set(t.top); du.mid.value.set(t.mid); du.bot.value.set(t.bot);
-  // environment from the same sky (glass and water reflect it)
-  const envScene = new THREE.Scene(); const s2 = new Sky(); s2.scale.setScalar(1000); envScene.add(s2);
-  Object.keys(U).forEach(n => s2.material.uniforms[n].value = U[n].value.clone ? U[n].value.clone() : U[n].value);
-  if (envRT) envRT.dispose(); envRT = pmrem.fromScene(envScene); scene.environment = envRT.texture;
+  floor.material.color.set(t.floor); discMat.color.set(t.disc);
   scene.environmentIntensity = t.env;
-  scene.fog = new THREE.Fog(t.fog, 150, 560);
+  scene.fog = new THREE.Fog(t.bot, t.fogN, t.fogF);
 }
 setTime('day');
 
@@ -210,7 +229,7 @@ const ldb = document.getElementById('ldb'), ldp = document.getElementById('ldp')
 const mgr = new THREE.LoadingManager();
 const draco = new DRACOLoader().setDecoderPath('./vendor/draco/');
 const loader = new GLTFLoader(mgr).setDRACOLoader(draco);
-loader.load('residence.glb?v=6', g => {
+loader.load('residence.glb?v=8', g => {
   const root = g.scene;
   root.traverse(o => {
     if (!o.isMesh) return;
@@ -229,7 +248,8 @@ loader.load('residence.glb?v=6', g => {
       if (T) m.color.setRGB(...T);
       o.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: m.map, alphaTest: .5 });
     }
-    if (/plaster|trim|groove|roof/.test(n)) { m.envMapIntensity = .35; m.color.multiplyScalar(.82); }
+    if (/plaster|trim|groove|roof/.test(n)) { m.envMapIntensity = .6; m.color.multiplyScalar(.9); }
+    if (/soil_far/.test(n)) { o.visible = false; }
     if (/soil_far/.test(n)) { m.color.setRGB(.8,.78,.7); if (m.map) { m.map.repeat.set(.23, .23); } if (m.normalMap) { m.normalMap.repeat.set(.23, .23); } }
     if (/soil_far/.test(n)) { o.castShadow = false; }
   });
@@ -242,7 +262,7 @@ loader.load('residence.glb?v=6', g => {
 
 // camera presets (model traced from the architect's plans at true scale: 102.2 m along z, 44.1 m along x, y up)
 const VIEWS = {
-  air:    { p: [-72, 50, 78], t: [0, 3, 0] },
+  air:    { p: [-104, 74, 112], t: [0, 0, 0] },
   street: { p: [-37, 1.7, 64], t: [-15, 5.5, 30] },
   patio:  { p: [1, 7.5, 30], t: [0, 3.5, 0] },
 };
