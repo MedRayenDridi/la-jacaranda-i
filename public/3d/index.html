@@ -166,7 +166,7 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 1, 3000);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = .07; controls.maxPolarAngle = Math.PI / 2.08;
-controls.minDistance = 12; controls.maxDistance = 420; controls.target.set(0, 4, 0);
+controls.minDistance = 8; controls.maxDistance = 230; controls.target.set(0, 4, 0);
 controls.autoRotate = true; controls.autoRotateSpeed = .35;
 
 // sky + sun
@@ -178,7 +178,7 @@ const dome = new THREE.Mesh(new THREE.SphereGeometry(2500, 32, 16), new THREE.Sh
 scene.add(dome);
 const sun = new THREE.DirectionalLight(0xfff1dc, 3.2);
 sun.castShadow = true; sun.shadow.mapSize.set(mobile ? 2048 : 4096, mobile ? 2048 : 4096);
-const sc = sun.shadow.camera; sc.left = -135; sc.right = 135; sc.top = 135; sc.bottom = -135; sc.near = 10; sc.far = 700;
+const sc = sun.shadow.camera; sc.left = -72; sc.right = 72; sc.top = 72; sc.bottom = -72; sc.near = 10; sc.far = 700;
 sun.shadow.bias = -.0004; sun.shadow.normalBias = .06; sun.shadow.radius = 3;
 scene.add(sun, sun.target);
 const hemi = new THREE.HemisphereLight(0xcfe0ff, 0x8a7a62, .55); scene.add(hemi);
@@ -201,7 +201,7 @@ function setTime(k) {
   Object.keys(U).forEach(n => s2.material.uniforms[n].value = U[n].value.clone ? U[n].value.clone() : U[n].value);
   if (envRT) envRT.dispose(); envRT = pmrem.fromScene(envScene); scene.environment = envRT.texture;
   scene.environmentIntensity = t.env;
-  scene.fog = new THREE.Fog(t.fog, 210, 640);
+  scene.fog = new THREE.Fog(t.fog, 150, 560);
 }
 setTime('day');
 
@@ -210,7 +210,7 @@ const ldb = document.getElementById('ldb'), ldp = document.getElementById('ldp')
 const mgr = new THREE.LoadingManager();
 const draco = new DRACOLoader().setDecoderPath('./vendor/draco/');
 const loader = new GLTFLoader(mgr).setDRACOLoader(draco);
-loader.load('residence.glb?v=3', g => {
+loader.load('residence.glb?v=4', g => {
   const root = g.scene;
   root.traverse(o => {
     if (!o.isMesh) return;
@@ -234,11 +234,11 @@ loader.load('residence.glb?v=3', g => {
   if (e.total) { const p = e.loaded / e.total; ldb.style.transform = `scaleX(${p})`; ldp.textContent = String(Math.round(p * 100)).padStart(2, '0') + ' %'; if (p > .98) ldt.textContent = 'Préparation de la scène'; }
 }, err => { document.getElementById('load').classList.add('err'); ldt.textContent = 'Erreur de chargement — réessayez'; console.error(err); });
 
-// camera presets (model: x along the long side, y up, z across; residence ~ 92 x 206 m)
+// camera presets (model traced from the architect's plans at true scale: 102.2 m along z, 44.1 m along x, y up)
 const VIEWS = {
-  air:    { p: [-150, 120, 170], t: [0, 3, 0] },
-  street: { p: [-78, 1.8, -134], t: [-22, 6.5, -117] },
-  patio:  { p: [0, 14, 38], t: [0, 4, 0] },
+  air:    { p: [-72, 50, 78], t: [0, 3, 0] },
+  street: { p: [-40, 1.7, -64], t: [-14, 5, -42] },
+  patio:  { p: [1, 7.5, 30], t: [0, 3.5, 0] },
 };
 let fly = null;
 const card = document.getElementById('card');
@@ -247,15 +247,15 @@ document.getElementById('tostreet').onclick = () => { card.classList.add('off');
 
 // ——— blocs: labels with leader line, card, mini-map (layout from the site: A D E H on one long side, H by the street; B C F G opposite)
 const INFO = {"A": {"n": 7, "du": 4, "types": "1\u00d7 Duplex S+2 \u00b7 3\u00d7 Duplex S+3 \u00b7 2\u00d7 S+2 \u00b7 1\u00d7 S+3", "gard": 4}, "B": {"n": 7, "du": 4, "types": "1\u00d7 Duplex S+2 \u00b7 3\u00d7 Duplex S+3 \u00b7 2\u00d7 S+2 \u00b7 1\u00d7 S+3", "gard": 4}, "C": {"n": 11, "du": 1, "types": "1\u00d7 Duplex S+3 \u00b7 6\u00d7 S+1 \u00b7 1\u00d7 S+2 \u00b7 3\u00d7 S+3", "gard": 3}, "D": {"n": 9, "du": 1, "types": "1\u00d7 Duplex S+3 \u00b7 4\u00d7 S+1 \u00b7 2\u00d7 S+2 \u00b7 2\u00d7 S+3", "gard": 2}, "E": {"n": 9, "du": 1, "types": "1\u00d7 Duplex S+3 \u00b7 4\u00d7 S+1 \u00b7 2\u00d7 S+2 \u00b7 2\u00d7 S+3", "gard": 2}, "F": {"n": 11, "du": 1, "types": "1\u00d7 Duplex S+3 \u00b7 6\u00d7 S+1 \u00b7 1\u00d7 S+2 \u00b7 3\u00d7 S+3", "gard": 3}, "G": {"n": 7, "du": 4, "types": "1\u00d7 Duplex S+2 \u00b7 3\u00d7 Duplex S+3 \u00b7 2\u00d7 S+2 \u00b7 1\u00d7 S+3", "gard": 4}, "H": {"n": 7, "du": 4, "types": "1\u00d7 Duplex S+2 \u00b7 3\u00d7 Duplex S+3 \u00b7 2\u00d7 S+2 \u00b7 1\u00d7 S+3", "gard": 4}};
-const BL = { H: [-1, -122, -50], E: [-1, -50, 0], D: [-1, 0, 50], A: [-1, 50, 122], G: [1, -122, -50], F: [1, -50, 0], C: [1, 0, 50], B: [1, 50, 122] };
-const BX = s => s < 0 ? [-60, -19] : [19, 60];
+const BL = { H: [-1, -52, -25], E: [-1, -25, 0], D: [-1, 0, 23], A: [-1, 23, 52], G: [1, -52, -25], F: [1, -25, 0], C: [1, 0, 23], B: [1, 23, 52] };
+const BX = s => s < 0 ? [-22, -8] : [8, 22];
 const labs = document.getElementById('labs'); const LBL = {};
 let focusB = null;
 Object.entries(BL).forEach(([b, [s, z0, z1]]) => {
   const el = document.createElement('button'); el.className = 'lab';
   el.innerHTML = `<b>Bloc ${b}</b><small><i></i>${INFO[b].n} logements</small>`;
   el.onclick = () => focus(b); labs.appendChild(el);
-  LBL[b] = { el, p: new THREE.Vector3(s * 40, 13.5, (z0 + z1) / 2) };
+  LBL[b] = { el, p: new THREE.Vector3(s * 15, 12, (z0 + z1) / 2) };
 });
 const bcard = document.getElementById('bcard');
 function focus(b) {
@@ -267,17 +267,17 @@ function focus(b) {
   document.getElementById('bar').textContent = 'البلوك ' + b;
   document.getElementById('bty').innerHTML = `${i.n} logements · ${i.du} duplex · ${i.n - i.du} appartements<br>${i.types}<br>${i.gard} avec jardin privé · ${i.n} مسكن`;
   bcard.classList.add('on');
-  const [s, z0, z1] = BL[b]; const c = new THREE.Vector3(s * 40, 4, (z0 + z1) / 2);
-  const pp = new THREE.Vector3(s * 128, 46, c.z + 34); if (camera.aspect < 1) pp.sub(c).multiplyScalar(1.7).add(c);
+  const [s, z0, z1] = BL[b]; const c = new THREE.Vector3(s * 15, 4, (z0 + z1) / 2);
+  const pp = new THREE.Vector3(s * 58, 22, c.z + 16); if (camera.aspect < 1) pp.sub(c).multiplyScalar(1.7).add(c);
   fly = { p0: camera.position.clone(), t0: controls.target.clone(), p: pp, t: c, s: 0 };
-  controls.autoRotate = false; controls.minDistance = 12;
+  controls.autoRotate = false; controls.minDistance = 8;
 }
 function unfocus() { focusB = null; bcard.classList.remove('on'); Object.values(LBL).forEach(v => v.el.classList.remove('hot')); document.querySelectorAll('.mm-b').forEach(r => r.classList.remove('on')); }
 document.getElementById('bx').onclick = unfocus;
 const v3 = new THREE.Vector3();
 function placeLabels() {
   const w = innerWidth, h = innerHeight, d = camera.position.distanceTo(controls.target);
-  const show = d > 60;
+  const show = d > 48;
   Object.values(LBL).forEach(({ el, p }) => {
     v3.copy(p).project(camera);
     const vis = show && v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.05;
@@ -286,13 +286,13 @@ function placeLabels() {
   });
 }
 // mini-map: svg x = model z (street on the left), svg y = model x
-let cone, dot;
+let cone, dot; const M = 2.2; // mini-map units per metre
 function buildMap() {
-  const r = (x0, x1, z0, z1, cls, extra = '') => `<rect class="${cls}" x="${z0}" y="${x0}" width="${z1 - z0}" height="${x1 - x0}" ${extra}/>`;
+  const r = (x0, x1, z0, z1, cls, extra = '') => `<rect class="${cls}" x="${z0 * M}" y="${x0 * M}" width="${(z1 - z0) * M}" height="${(x1 - x0) * M}" ${extra}/>`;
   let s = `<svg viewBox="-140 -66 268 132" aria-label="Plan de masse">`;
   s += `<rect class="mm-st" x="-136" y="-66" width="10" height="132"/><text class="t" x="-131" y="62" text-anchor="middle" transform="rotate(-90 -131 62)" style="fill:#fff">RUE</text>`;
-  s += r(-62, 62, -124, 124, 'mm-lot') + r(-19, 19, -76, -4, 'mm-court') + r(-19, 19, 4, 76, 'mm-court');
-  Object.entries(BL).forEach(([b, [sx, z0, z1]]) => { const [x0, x1] = BX(sx); s += r(x0, x1, z0, z1, 'mm-b', `data-b="${b}"`) + `<text x="${(z0 + z1) / 2}" y="${(x0 + x1) / 2 + 2.5}" text-anchor="middle">${b}</text>`; });
+  s += r(-30, 30, -59, 56, 'mm-lot') + r(-8, 9, -37, -18, 'mm-court') + r(-8, 9, 18, 37, 'mm-court');
+  Object.entries(BL).forEach(([b, [sx, z0, z1]]) => { const [x0, x1] = BX(sx); s += r(x0, x1, z0, z1, 'mm-b', `data-b="${b}"`) + `<text x="${(z0 + z1) / 2 * M}" y="${(x0 + x1) / 2 * M + 2.5}" text-anchor="middle">${b}</text>`; });
   s += `<path class="mm-cone" id="mmc"/><circle class="mm-dot" id="mmd" r="4"/></svg>`;
   const m = document.getElementById('map'); m.innerHTML = s;
   m.querySelectorAll('.mm-b').forEach(el => el.onclick = () => focus(el.dataset.b));
@@ -300,7 +300,7 @@ function buildMap() {
 }
 function mapCam() {
   if (!dot) return;
-  const cx = Math.max(-130, Math.min(124, camera.position.z)), cy = Math.max(-64, Math.min(64, camera.position.x));
+  const cx = Math.max(-130, Math.min(124, camera.position.z * M)), cy = Math.max(-64, Math.min(64, camera.position.x * M));
   dot.setAttribute('cx', cx); dot.setAttribute('cy', cy);
   const dz = controls.target.z - camera.position.z, dx = controls.target.x - camera.position.x, a = Math.atan2(dx, dz), L = 46, h = .42;
   cone.setAttribute('d', `M${cx},${cy}L${cx + L * Math.cos(a - h)},${cy + L * Math.sin(a - h)}L${cx + L * Math.cos(a + h)},${cy + L * Math.sin(a + h)}Z`);
