@@ -132,10 +132,11 @@ function render(instant) {
   leaves.forEach((lf, k) => {
     const flipped = k < cur;
     if (instant) lf.style.transition = 'none';
-    lf.style.transform = `rotateY(${flipped ? -180 : 0}deg) translateZ(${flipped ? k * .4 : (L - k) * .4}px)`;
+    lf.style.transform = `translateZ(${flipped ? (k + 1) * .5 : (L - k) * .5}px) rotateY(${flipped ? -180 : 0}deg)`;
     lf.style.zIndex = flipped ? k + 1 : L - k + 1;
     lf.querySelectorAll('.face').forEach(f => f.style.setProperty('--sh', 0));
     if (single) lf.style.opacity = flipped ? 0 : 1;
+    else lf.style.visibility = (k === cur - 1 || k === cur || (lf._busy || 0) > performance.now()) ? 'visible' : 'hidden';
     if (instant) { lf.offsetWidth; lf.style.transition = ''; }
   });
   // centre the closed book on its cover, open book on the spread; paper stacks on each side
@@ -157,14 +158,16 @@ function turn(dir) {
   const nc = Math.max(0, Math.min(max, st.cur + dir));
   if (nc === st.cur) return;
   const lf = leaves[dir > 0 ? st.cur : nc];
-  lf.style.zIndex = 999;                                    // lift the turning leaf above the stack
+  lf.style.zIndex = 999; lf._busy = performance.now() + 1000;
+  // the leaves revealed by this turn must be visible during the animation
+  [st.cur - 1, st.cur, st.cur + 1, nc - 1, nc].forEach(k => leaves[k] && (leaves[k].style.visibility = 'visible'));                                    // lift the turning leaf above the stack
   // fold shading peaks mid-turn
   const faces = lf.querySelectorAll('.face'); faces.forEach(f => f.style.setProperty('--sh', 1));
   setTimeout(() => faces.forEach(f => f.style.setProperty('--sh', 0)), 480);
   if (st.single) { lf.style.opacity = 1; }
   st.cur = nc; whoosh();
   // transform with a slight lift while turning
-  lf.style.transform = `rotateY(${dir > 0 ? -180 : 0}deg) translateZ(30px)`;
+  lf.style.transform = `translateZ(${(st.L + 2) * .5 + 6}px) rotateY(${dir > 0 ? -180 : 0}deg)`;
   setTimeout(() => st && render(false), 950);
   updateMeta();
 }
@@ -194,7 +197,7 @@ function bindDrag(lf) {
     if (x0 == null) return;
     const dx = e.clientX - x0; if (Math.abs(dx) > 4) moved = true;
     ang = Math.max(-180, Math.min(0, startAng + dx / st.pw * 180 * (st.single ? 1.2 : 1)));
-    lf.style.transform = `rotateY(${ang}deg) translateZ(30px)`;
+    lf.style.transform = `translateZ(${(st.L + 2) * .5 + 6}px) rotateY(${ang}deg)`;
     const sh = Math.sin(-ang * Math.PI / 180); lf.querySelectorAll('.face').forEach(f => f.style.setProperty('--sh', sh));
   });
   const end = e => {
