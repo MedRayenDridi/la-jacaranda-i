@@ -98,6 +98,19 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:blo
 .ld-pc{font:400 10.5px var(--mono);letter-spacing:.08em;font-variant-numeric:tabular-nums;color:var(--sky)}
 #load.err .ld-bar,#load.err .ld-pc{display:none}#load.err .ld-t{color:#ffb4b4}
 @media(prefers-reduced-motion:reduce){.ld-svg{animation:none;stroke-dashoffset:0}}
+.bcard .bk{margin-top:14px;width:100%;height:42px;border:0;background:var(--navy);color:#fff;font:500 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;position:relative;overflow:hidden}
+.bcard .bk:hover{background:#2a62bd}
+.bcard .bk .ar{font:500 13px var(--ar);letter-spacing:0;text-transform:none;color:var(--sky)}
+.bcard .bk::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(156,192,238,.35) 50%,transparent 70%);transform:translateX(-100%);animation:shine 2.8s 1s ease-in-out infinite}
+@keyframes shine{60%,100%{transform:translateX(100%)}}
+.bcard .bk svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5}
+.bcard .bkp{height:2px;background:rgba(11,37,82,.12);margin-top:8px;overflow:hidden}
+.bcard .bkp i{display:block;height:100%;width:100%;background:#2a62bd;transform-origin:0 50%;transform:scaleX(0)}
+.bcard.on .bkp i{animation:bkp 1.9s linear forwards}
+@keyframes bkp{to{transform:scaleX(1)}}
+#labs{opacity:0;transition:opacity 1.2s ease}#labs.ready{opacity:1}
+.lab:hover{filter:drop-shadow(0 6px 14px rgba(11,37,82,.35))}
+.card .bk2{border-color:var(--navy)}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 </head>
@@ -125,9 +138,9 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:blo
   <div><dt>Typologies<span class="ar">الأنواع</span></dt><dd>S+1 → Duplex S+3</dd></div>
   <div><dt>Patios<span class="ar">حدائق</span></dt><dd>2</dd></div>
  </dl>
- <div class="a"><button class="go" id="explore">Explorer · استكشاف</button><button id="tostreet">Vue rue</button></div>
+ <div class="a"><button class="go" id="explore">Explorer · استكشاف</button><button id="tostreet">Vue rue</button><button class="bk2" id="tobook">Catalogue</button></div>
 </section>
-<section class="bcard" id="bcard" aria-live="polite"><button class="x" id="bx" aria-label="Fermer">×</button><p class="k"><span>Bloc</span><span class="ar" id="bar"></span></p><h4 id="bt"></h4><p class="ty" id="bty"></p></section>
+<section class="bcard" id="bcard" aria-live="polite"><button class="x" id="bx" aria-label="Fermer">×</button><p class="k"><span>Bloc</span><span class="ar" id="bar"></span></p><h4 id="bt"></h4><p class="ty" id="bty"></p><button class="bk" id="bbook"><svg viewBox="0 0 24 24"><path d="M2 5c3-1.5 6.5-1.5 10 1 3.5-2.5 7-2.5 10-1v14c-3-1.5-6.5-1.5-10 1-3.5-2.5-7-2.5-10-1z"/><path d="M12 6v14"/></svg>Feuilleter le catalogue<span class="ar">تصفّح الكتيّب</span></button><div class="bkp" id="bkp"><i></i></div></section>
 <div class="map" id="map"></div>
 <div class="hint" id="hint">Glissez pour tourner · pincez pour zoomer · touchez un bloc<span class="ar">اسحب للتدوير · قرّب بإصبعين</span></div>
 <nav class="ctl">
@@ -154,6 +167,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { openBook, closeBook, bookOpen } from './book.js';
 
 const mobile = matchMedia('(pointer:coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
 const canvas = document.getElementById('c');
@@ -210,25 +224,54 @@ const TIMES = {
   dusk: { elev: 13, az: 250, exp: 1.08, sunI: 6.5, sunC: 0xffa45e, fillI: .4, rimI: .3, hemiI: .35, env: .09,
           top: 0x0b2552, mid: 0xe2b49a, bot: 0xc2b3bf, floor: 0xc4b8c6, disc: 0xf3eee9, fogN: 280, fogF: 1000 },
 };
-function setTime(k) {
-  const t = TIMES[k];
-  const s = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - t.elev), THREE.MathUtils.degToRad(t.az));
+const LT = { elev: 0, az: 0, exp: 0, sunI: 0, fillI: 0, rimI: 0, hemiI: 0, env: 0, fogN: 0, fogF: 0 };
+const LC = { sunC: new THREE.Color(), top: new THREE.Color(), mid: new THREE.Color(), bot: new THREE.Color(), floor: new THREE.Color(), disc: new THREE.Color() };
+let tw = null;
+function applyLight() {
+  const s = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - LT.elev), THREE.MathUtils.degToRad(LT.az));
   sun.position.copy(s).multiplyScalar(400); sun.target.position.set(0, 0, 0);
   fill.position.set(-s.x, .6, -s.z).normalize().multiplyScalar(300); rim.position.set(-s.z, .8, s.x).normalize().multiplyScalar(300);
-  sun.intensity = t.sunI; sun.color.set(t.sunC); fill.intensity = t.fillI; rim.intensity = t.rimI; hemi.intensity = t.hemiI;
-  renderer.toneMappingExposure = t.exp;
-  const du = dome.material.uniforms; du.top.value.set(t.top); du.mid.value.set(t.mid); du.bot.value.set(t.bot);
-  floor.material.color.set(t.floor); discMat.color.set(t.disc);
-  scene.environmentIntensity = t.env;
-  scene.fog = new THREE.Fog(t.bot, t.fogN, t.fogF);
+  sun.intensity = LT.sunI; sun.color.copy(LC.sunC); fill.intensity = LT.fillI; rim.intensity = LT.rimI; hemi.intensity = LT.hemiI;
+  renderer.toneMappingExposure = LT.exp;
+  const du = dome.material.uniforms; du.top.value.copy(LC.top); du.mid.value.copy(LC.mid); du.bot.value.copy(LC.bot);
+  floor.material.color.copy(LC.floor); discMat.color.copy(LC.disc);
+  scene.environmentIntensity = LT.env;
+  if (!scene.fog) scene.fog = new THREE.Fog(0xffffff, 1, 2);
+  scene.fog.color.copy(LC.bot); scene.fog.near = LT.fogN; scene.fog.far = LT.fogF;
 }
-setTime('day');
+function setTime(k, instant) {
+  const t = TIMES[k];
+  const from = { ...LT }, fromC = Object.fromEntries(Object.entries(LC).map(([n, c]) => [n, c.clone()]));
+  const toC = Object.fromEntries(Object.keys(LC).map(n => [n, new THREE.Color(t[n])]));
+  if (instant || !tw && LT.exp === 0) { Object.keys(LT).forEach(n => LT[n] = t[n]); Object.keys(LC).forEach(n => LC[n].copy(toC[n])); applyLight(); return; }
+  tw = { s: 0, from, fromC, to: t, toC };
+}
+function stepTime(dt) {
+  if (!tw) return;
+  tw.s = Math.min(1, tw.s + dt / 1.6); const e = tw.s * tw.s * (3 - 2 * tw.s);
+  Object.keys(LT).forEach(n => LT[n] = tw.from[n] + (tw.to[n] - tw.from[n]) * e);
+  Object.keys(LC).forEach(n => LC[n].copy(tw.fromC[n]).lerp(tw.toC[n], e));
+  applyLight(); if (tw.s >= 1) tw = null;
+}
+setTime('day', true);
 
 // load the residence
 const ldb = document.getElementById('ldb'), ldp = document.getElementById('ldp'), ldt = document.getElementById('ldt');
 const mgr = new THREE.LoadingManager();
 const draco = new DRACOLoader().setDecoderPath('./vendor/draco/');
 const loader = new GLTFLoader(mgr).setDRACOLoader(draco);
+const WIND = { value: 0 }; const WATER = []; let model = null, intro = null;
+function windify(m) {      // gentle sway of the foliage cards, stronger towards the crowns
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uTime = WIND;
+    sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+      `#include <begin_vertex>
+       float hw = clamp((position.y - 1.2) / 6.0, 0.0, 1.0);
+       float ph = position.x * .35 + position.z * .27;
+       transformed.x += sin(uTime * 1.3 + ph) * .07 * hw + sin(uTime * 3.1 + ph * 2.3) * .025 * hw;
+       transformed.z += cos(uTime * 1.1 + ph * 1.2) * .06 * hw;`);
+  };
+}
 loader.load('residence.glb?v=8', g => {
   const root = g.scene;
   root.traverse(o => {
@@ -239,7 +282,7 @@ loader.load('residence.glb?v=8', g => {
     const m = o.material;
     if (m.map) { m.map.anisotropy = renderer.capabilities.getMaxAnisotropy(); }
     if (/glass/.test(n)) { m.envMapIntensity = 1.4; m.roughness = .04; m.metalness = .9; }
-    if (/water/.test(n)) { m.envMapIntensity = 1.2; m.roughness = .05; }
+    if (/water/.test(n)) { m.envMapIntensity = 1.2; m.roughness = .05; WATER.push(m); }
     if (/rail|guard/.test(n)) { m.transparent = true; m.opacity = Math.min(m.opacity, .3); m.depthWrite = false; m.envMapIntensity = 1.2; }
     if (/bloom|leaf|hedge|cypress|palm|plant|leafy/.test(n)) { m.envMapIntensity = .25; m.side = THREE.DoubleSide; }
     if (/^leaf_/.test(n)) {   // alpha-cut foliage cards
@@ -247,14 +290,21 @@ loader.load('residence.glb?v=8', g => {
       const T = { leaf_ash: [.82, .95, .7], leaf_bloom: [1, .86, .95], leaf_frond: [.62, .78, .5], leaf_cyp: [.45, .62, .4], leaf_shrub: [.75, .95, .7] }[n];
       if (T) m.color.setRGB(...T);
       o.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: m.map, alphaTest: .5 });
+      windify(m); windify(o.customDepthMaterial);
     }
     if (/plaster|trim|groove|roof/.test(n)) { m.envMapIntensity = .6; m.color.multiplyScalar(.9); }
     if (/soil_far/.test(n)) { o.visible = false; }
     if (/soil_far/.test(n)) { m.color.setRGB(.8,.78,.7); if (m.map) { m.map.repeat.set(.23, .23); } if (m.normalMap) { m.normalMap.repeat.set(.23, .23); } }
     if (/soil_far/.test(n)) { o.castShadow = false; }
   });
-  scene.add(root);
+  scene.add(root); model = root;
+  // intro: the maquette rises on its stand while the camera sweeps in from high above
   go('air', true);
+  const pEnd = camera.position.clone();
+  camera.position.copy(pEnd).applyAxisAngle(new THREE.Vector3(0, 1, 0), -1.1).multiplyScalar(1.9); camera.position.y = pEnd.y * 2.6;
+  controls.update();
+  fly = { p0: camera.position.clone(), t0: controls.target.clone(), p: pEnd, t: controls.target.clone(), s: 0, dur: 3.6 };
+  intro = { s: 0 }; root.position.y = -14; stage.position.y = -14;
   const L = document.getElementById('load'); L.classList.add('out'); setTimeout(() => L.remove(), 800); buildMap();
 }, e => {
   if (e.total) { const p = e.loaded / e.total; ldb.style.transform = `scaleX(${p})`; ldp.textContent = String(Math.round(p * 100)).padStart(2, '0') + ' %'; if (p > .98) ldt.textContent = 'Préparation de la scène'; }
@@ -280,10 +330,43 @@ let focusB = null;
 Object.entries(BL).forEach(([b, [s, z0, z1]]) => {
   const el = document.createElement('button'); el.className = 'lab';
   el.innerHTML = `<b>Bloc ${b}</b><small><i></i>${INFO[b].n} logements</small>`;
-  el.onclick = () => focus(b); labs.appendChild(el);
+  el.style.setProperty('--i', labs.children.length); el.onclick = () => focus(b); labs.appendChild(el);
   LBL[b] = { el, p: new THREE.Vector3(s * 15, 12, (z0 + z1) / 2) };
 });
 const bcard = document.getElementById('bcard');
+// glowing outline that rises around the selected bloc
+const hl = new THREE.Group(); scene.add(hl); hl.visible = false;
+const hlBox = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0x9cc0ee, transparent: true, opacity: .16, depthWrite: false }));
+const hlEdge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: 0x2a62bd, transparent: true, opacity: .9 }));
+const hlRing = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x9cc0ee, transparent: true, opacity: .5, depthWrite: false }));
+hlRing.rotation.x = -Math.PI / 2; hlRing.position.y = .08;
+hl.add(hlBox, hlEdge, hlRing); let hlS = 0, hlOn = false;
+function highlight(b) {
+  if (!b) { hlOn = false; return; }
+  const [sx, z0, z1] = BL[b]; const [x0, x1] = BX(sx);
+  hl.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2); hl.scale.set(x1 - x0 + 1.2, 1, z1 - z0 + .4);
+  hlBox.position.y = hlEdge.position.y = 5.6; hlBox.scale.y = hlEdge.scale.y = 11.2;
+  hlRing.scale.set(1.25, 1.12, 1); hl.visible = true; hlOn = true; hlS = 0;
+}
+function stepHL(T) {
+  if (!hl.visible) return;
+  hlS = Math.max(0, Math.min(1, hlS + (hlOn ? .03 : -.05)));
+  const e = 1 - Math.pow(1 - hlS, 3), p = .5 + .5 * Math.sin(T * 3);
+  hl.scale.y = Math.max(.001, e);
+  hlBox.material.opacity = .1 + .1 * p; hlEdge.material.opacity = (.5 + .45 * p) * e; hlRing.material.opacity = (.25 + .25 * p) * e;
+  if (!hlOn && hlS <= 0) hl.visible = false;
+}
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let downAt = null;
+canvas.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointerup', e => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6 || !model) return;
+  ptr.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObject(model, true).find(h => /plaster|trim|roof|glass|frame|slab|guard/.test(h.object.material.name || ''));
+  if (!hit) return;
+  const p = hit.point, sx = p.x < 0 ? -1 : 1;
+  const b = Object.keys(BL).find(k => BL[k][0] === sx && p.z >= BL[k][1] && p.z < BL[k][2]);
+  if (b) focus(b);
+});
 function focus(b) {
   focusB = b; card.classList.add('off'); pressV('');
   Object.entries(LBL).forEach(([k, v]) => v.el.classList.toggle('hot', k === b));
@@ -297,8 +380,18 @@ function focus(b) {
   const pp = new THREE.Vector3(s * 58, 22, c.z + 16); if (camera.aspect < 1) pp.sub(c).multiplyScalar(1.7).add(c);
   fly = { p0: camera.position.clone(), t0: controls.target.clone(), p: pp, t: c, s: 0 };
   controls.autoRotate = false; controls.minDistance = 8;
+  highlight(b);
+  const bp = document.querySelector('#bkp i'); bp.style.animation = 'none'; bp.offsetWidth; bp.style.animation = '';
+  clearTimeout(focus._t); focus._t = setTimeout(() => { if (focusB === b && !bookOpen()) showBook(b); }, 1950);
 }
-function unfocus() { focusB = null; bcard.classList.remove('on'); Object.values(LBL).forEach(v => v.el.classList.remove('hot')); document.querySelectorAll('.mm-b').forEach(r => r.classList.remove('on')); }
+function showBook(b) {
+  clearTimeout(focus._t);
+  const i = INFO[b];
+  openBook(b, `Bloc <b>${b}</b>`, `Catalogue du bloc · ${i.n} logements`, 'كتيّب البلوك ' + b, document.getElementById('bcard'), () => {});
+}
+document.getElementById('bbook').onclick = () => focusB && showBook(focusB);
+document.getElementById('tobook').onclick = () => openBook('general', 'Jacaranda <b>1</b>', 'Catalogue général · 8 blocs · 68 logements', 'الكتيّب العام', document.getElementById('card'), () => {});
+function unfocus() { focusB = null; clearTimeout(focus._t); highlight(null); bcard.classList.remove('on'); Object.values(LBL).forEach(v => v.el.classList.remove('hot')); document.querySelectorAll('.mm-b').forEach(r => r.classList.remove('on')); }
 document.getElementById('bx').onclick = unfocus;
 const v3 = new THREE.Vector3();
 function placeLabels() {
@@ -361,10 +454,19 @@ const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), .05);
   if (fly) {
-    fly.s = Math.min(1, fly.s + dt / 1.8); const e = fly.s < .5 ? 4 * fly.s ** 3 : 1 - (-2 * fly.s + 2) ** 3 / 2;
+    fly.s = Math.min(1, fly.s + dt / (fly.dur || 1.8)); const e = fly.s < .5 ? 4 * fly.s ** 3 : 1 - (-2 * fly.s + 2) ** 3 / 2;
     camera.position.lerpVectors(fly.p0, fly.p, e); controls.target.lerpVectors(fly.t0, fly.t, e);
     if (fly.s >= 1) fly = null;
   }
+  if (bookOpen()) { return; }                          // the 3D pauses while a catalogue is open
+  const T = clock.elapsedTime; WIND.value = T;
+  WATER.forEach(m => { if (m.map) { m.map.offset.set(Math.sin(T * .12) * .06, T * .015); } if (m.normalMap) m.normalMap.offset.set(-T * .02, Math.cos(T * .1) * .05); });
+  if (intro && model) {
+    intro.s = Math.min(1, intro.s + dt / 2.4); const e = 1 - Math.pow(1 - intro.s, 3);
+    model.position.y = stage.position.y = -14 * (1 - e);
+    if (intro.s >= 1) { intro = null; document.getElementById('labs').classList.add('ready'); setTimeout(() => { if (!fly && !focusB) controls.autoRotate = true; }, 1500); }
+  }
+  stepTime(dt); stepHL(T);
   controls.update(); placeLabels(); mapCam(); if (composer) composer.render(); else renderer.render(scene, camera);
 });
 window.__three = { scene, camera, controls, go, setTime, focus, card, finish: () => { if (fly) fly.s = .9999; } };
