@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Jacaranda 1 — Maquette 3D · إقامة جاكاراندا 1</title>
+<meta name="description" content="Résidence Jacaranda 1, Chotrana 1 — La Soukra. Visitez la maquette 3D de la résidence.">
+<meta name="theme-color" content="#0b2552">
+<style>
+:root{--navy:#0b2552;--sky:#9cc0ee;--ink:#fff}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0b2552;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;-webkit-tap-highlight-color:transparent}
+canvas{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none;outline:none}
+.top{position:fixed;left:0;right:0;top:0;padding:max(14px,env(safe-area-inset-top)) 16px 26px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(rgba(8,26,60,.78),rgba(8,26,60,0));pointer-events:none}
+.top img{height:34px}
+.ttl{text-align:right;line-height:1.2}
+.ttl b{display:block;font-size:13px;letter-spacing:.22em;font-weight:800}
+.ttl span{font-size:13px;color:var(--sky);font-weight:600}
+.bar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:min(560px,94vw)}
+.bar button{flex:1 1 auto;min-width:0;border:1px solid rgba(156,192,238,.45);background:rgba(8,26,60,.82);color:#fff;font:600 12.5px/1.15 system-ui,sans-serif;padding:9px 10px;border-radius:999px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);cursor:pointer}
+.bar button i{display:block;font-style:normal;font-size:11.5px;color:var(--sky);font-weight:600;margin-top:1px}
+.bar button[aria-pressed=true]{background:var(--sky);color:var(--navy);border-color:var(--sky)}
+.bar button[aria-pressed=true] i{color:var(--navy)}
+.hint{position:fixed;left:0;right:0;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 104px);text-align:center;font-size:12px;color:#dbe7f8;text-shadow:0 1px 6px rgba(0,0,0,.6);transition:opacity .8s;pointer-events:none}
+.legal{position:fixed;left:12px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 84px);font-size:9.5px;color:rgba(219,231,248,.75);text-shadow:0 1px 4px rgba(0,0,0,.6);pointer-events:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 40%,#123a7c,#0b2552 70%);z-index:9;transition:opacity .7s}
+#load .in{width:min(320px,80vw);text-align:center}
+#load img{width:150px;margin-bottom:26px}
+#load .k{font-size:11px;letter-spacing:.32em;color:var(--sky);font-weight:700}
+#load h1{font-size:22px;font-weight:800;margin:6px 0 2px}
+#load .ar{font-size:18px;font-weight:700;direction:rtl}
+#load .pb{height:3px;background:rgba(156,192,238,.2);border-radius:3px;margin:22px 0 8px;overflow:hidden}
+#load .pb i{display:block;height:100%;width:0;background:var(--sky);transition:width .2s}
+#load .pc{font-size:11px;color:var(--sky);letter-spacing:.12em}
+#load.err .pc{color:#ffb4b4}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+</head>
+<body>
+<div id="load"><div class="in"><img src="logo.png" alt="Immobilière de l'Archipel"><div class="k">MAQUETTE 3D</div><h1>Résidence Jacaranda 1</h1><div class="ar">إقامة جاكاراندا 1</div><div class="pb"><i id="pbi"></i></div><div class="pc" id="pc">CHARGEMENT · 0 %</div></div></div>
+<canvas id="c" aria-label="Maquette 3D de la résidence Jacaranda 1"></canvas>
+<div class="top"><img src="logo.png" alt=""><div class="ttl"><b>JACARANDA 1</b><span>إقامة جاكاراندا 1</span></div></div>
+<div class="hint" id="hint">Glissez pour tourner · pincez pour zoomer<br>اسحب للتدوير · قرّب بإصبعين للتكبير</div>
+<div class="legal">Maquette 3D indicative, non contractuelle · تصميم ثلاثي الأبعاد تقريبي وغير تعاقدي</div>
+<div class="bar">
+ <button data-v="air" aria-pressed="true">Vue aérienne<i>منظر علوي</i></button>
+ <button data-v="street">Vue rue<i>من الشارع</i></button>
+ <button data-v="patio">Patio<i>الحديقة</i></button>
+ <button data-t="day" aria-pressed="true">Jour<i>نهار</i></button>
+ <button data-t="dusk">Coucher<i>غروب</i></button>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { Sky } from 'three/addons/objects/Sky.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const mobile = matchMedia('(pointer:coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.6 : 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .62;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 1, 3000);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = .07; controls.maxPolarAngle = Math.PI / 2.08;
+controls.minDistance = 12; controls.maxDistance = 420; controls.target.set(0, 4, 0);
+controls.autoRotate = true; controls.autoRotateSpeed = .35;
+
+// sky + sun
+const sky = new Sky(); const U = sky.material.uniforms;
+const dome = new THREE.Mesh(new THREE.SphereGeometry(2500, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: { top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, bot: { value: new THREE.Color() } },
+  vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+  fragmentShader: 'uniform vec3 top,mid,bot; varying vec3 vP; void main(){ float h=vP.y; vec3 c = h>0. ? mix(mid, top, pow(clamp(h*1.6,0.,1.),.7)) : bot; gl_FragColor=vec4(c,1.); }' }));
+scene.add(dome);
+const sun = new THREE.DirectionalLight(0xfff1dc, 3.2);
+sun.castShadow = true; sun.shadow.mapSize.set(mobile ? 2048 : 4096, mobile ? 2048 : 4096);
+const sc = sun.shadow.camera; sc.left = -135; sc.right = 135; sc.top = 135; sc.bottom = -135; sc.near = 10; sc.far = 700;
+sun.shadow.bias = -.0004; sun.shadow.normalBias = .06; sun.shadow.radius = 3;
+scene.add(sun, sun.target);
+const hemi = new THREE.HemisphereLight(0xcfe0ff, 0x8a7a62, .55); scene.add(hemi);
+const pmrem = new THREE.PMREMGenerator(renderer);
+let envRT = null;
+const TIMES = {
+  day:  { elev: 34, az: 236, turb: 2.5, ray: 1.1, exp: .78, sunI: 3.6, sunC: 0xfff0d8, hemiI: .32, env: .3, fog: 0xbcd0e8, top: 0x3d74c4, mid: 0xbcd0e8, bot: 0x9aa79a },
+  dusk: { elev: 9,  az: 250, turb: 5, ray: 2.4, exp: .74, sunI: 2.8, sunC: 0xffa860, hemiI: .2, env: .28, fog: 0xe0b394, top: 0x2b3f78, mid: 0xf0b98e, bot: 0x6b5a4c },
+};
+function setTime(k) {
+  const t = TIMES[k];
+  U.turbidity.value = t.turb; U.rayleigh.value = t.ray; U.mieCoefficient.value = .004; U.mieDirectionalG.value = .8;
+  const s = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - t.elev), THREE.MathUtils.degToRad(t.az));
+  U.sunPosition.value.copy(s);
+  sun.position.copy(s).multiplyScalar(400); sun.target.position.set(0, 0, 0);
+  sun.intensity = t.sunI; sun.color.set(t.sunC); hemi.intensity = t.hemiI; renderer.toneMappingExposure = t.exp;
+  const du = dome.material.uniforms; du.top.value.set(t.top); du.mid.value.set(t.mid); du.bot.value.set(t.bot);
+  // environment from the same sky (glass and water reflect it)
+  const envScene = new THREE.Scene(); const s2 = new Sky(); s2.scale.setScalar(1000); envScene.add(s2);
+  Object.keys(U).forEach(n => s2.material.uniforms[n].value = U[n].value.clone ? U[n].value.clone() : U[n].value);
+  if (envRT) envRT.dispose(); envRT = pmrem.fromScene(envScene); scene.environment = envRT.texture;
+  scene.environmentIntensity = t.env;
+  scene.fog = new THREE.Fog(t.fog, 260, 900);
+}
+setTime('day');
+
+// load the residence
+const pb = document.getElementById('pbi'), pc = document.getElementById('pc');
+const mgr = new THREE.LoadingManager();
+const draco = new DRACOLoader().setDecoderPath('./vendor/draco/');
+const loader = new GLTFLoader(mgr).setDRACOLoader(draco);
+loader.load('residence.glb?v=1', g => {
+  const root = g.scene;
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    const n = (o.material && o.material.name) || '';
+    o.castShadow = !/soil_far|asphalt|lawn|pave|water|deck_stone|curb/.test(n);
+    o.receiveShadow = true;
+    const m = o.material;
+    if (m.map) { m.map.anisotropy = renderer.capabilities.getMaxAnisotropy(); }
+    if (/glass/.test(n)) { m.envMapIntensity = 1.4; m.roughness = .04; m.metalness = .9; }
+    if (/water/.test(n)) { m.envMapIntensity = 1.2; m.roughness = .05; }
+    if (/rail/.test(n)) { m.transparent = true; m.depthWrite = false; }
+    if (/bloom|leaf|hedge|cypress|palm|plant|leafy/.test(n)) { m.envMapIntensity = .25; }
+    if (/plaster|trim|groove|roof/.test(n)) { m.envMapIntensity = .35; m.color.multiplyScalar(.82); }
+    if (/soil_far/.test(n)) { m.color.setRGB(.86,.82,.74); }
+    if (/soil_far/.test(n)) { o.castShadow = false; }
+  });
+  scene.add(root);
+  go('air', true);
+  const L = document.getElementById('load'); L.style.opacity = 0; setTimeout(() => L.remove(), 800);
+}, e => {
+  if (e.total) { const p = Math.round(e.loaded / e.total * 100); pb.style.width = p + '%'; pc.textContent = 'CHARGEMENT · ' + p + ' %'; }
+}, err => { document.getElementById('load').classList.add('err'); pc.textContent = 'Erreur de chargement — réessayez'; console.error(err); });
+
+// camera presets (model: x along the long side, y up, z across; residence ~ 92 x 206 m)
+const VIEWS = {
+  air:    { p: [-150, 120, 170], t: [0, 3, 0] },
+  street: { p: [-78, 1.8, -134], t: [-22, 6.5, -117] },
+  patio:  { p: [0, 14, 38], t: [0, 4, 0] },
+};
+let fly = null;
+function go(k, instant) {
+  const v = VIEWS[k]; const p = new THREE.Vector3(...v.p), t = new THREE.Vector3(...v.t);
+  controls.minDistance = k === 'air' ? 12 : 4;
+  if (instant) { camera.position.copy(p); controls.target.copy(t); controls.update(); return; }
+  fly = { p0: camera.position.clone(), t0: controls.target.clone(), p, t, s: 0 };
+  controls.autoRotate = false;
+}
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { document.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', x === b)); go(b.dataset.v); });
+document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { document.querySelectorAll('[data-t]').forEach(x => x.setAttribute('aria-pressed', x === b)); setTime(b.dataset.t); });
+controls.addEventListener('start', () => { controls.autoRotate = false; fly = null; document.getElementById('hint').style.opacity = 0; });
+
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+let composer = null;
+if (!mobile) {
+  try {
+    composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const ao = new GTAOPass(scene, camera, innerWidth, innerHeight);
+    ao.updateGtaoMaterial({ radius: 1.6, distanceExponent: 1.4, thickness: 2.5, scale: 1.2, samples: 12 });
+    ao.blendIntensity = .9; composer.addPass(ao); composer.addPass(new OutputPass());
+    window.__ao = ao;
+  } catch (e) { console.warn('AO off', e); composer = null; }
+}
+addEventListener('resize', () => composer && composer.setSize(innerWidth, innerHeight));
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), .05);
+  if (fly) {
+    fly.s = Math.min(1, fly.s + dt / 1.8); const e = fly.s < .5 ? 4 * fly.s ** 3 : 1 - (-2 * fly.s + 2) ** 3 / 2;
+    camera.position.lerpVectors(fly.p0, fly.p, e); controls.target.lerpVectors(fly.t0, fly.t, e);
+    if (fly.s >= 1) fly = null;
+  }
+  controls.update(); if (composer) composer.render(); else renderer.render(scene, camera);
+});
+window.__three = { scene, camera, controls, go, setTime };
+</script>
+</body>
+</html>
