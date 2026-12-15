@@ -91,8 +91,8 @@ const hemi = new THREE.HemisphereLight(0xcfe0ff, 0x8a7a62, .55); scene.add(hemi)
 const pmrem = new THREE.PMREMGenerator(renderer);
 let envRT = null;
 const TIMES = {
-  day:  { elev: 34, az: 236, turb: 2.5, ray: 1.1, exp: .78, sunI: 3.6, sunC: 0xfff0d8, hemiI: .32, env: .3, fog: 0xbcd0e8, top: 0x3d74c4, mid: 0xbcd0e8, bot: 0x9aa79a },
-  dusk: { elev: 9,  az: 250, turb: 5, ray: 2.4, exp: .74, sunI: 2.8, sunC: 0xffa860, hemiI: .2, env: .28, fog: 0xe0b394, top: 0x2b3f78, mid: 0xf0b98e, bot: 0x6b5a4c },
+  day:  { elev: 34, az: 236, turb: 2.5, ray: 1.1, exp: .78, sunI: 3.6, sunC: 0xfff0d8, hemiI: .32, env: .3, fog: 0xc4d4e6, top: 0x3d74c4, mid: 0xc4d4e6, bot: 0xc4d4e6 },
+  dusk: { elev: 9,  az: 250, turb: 5, ray: 2.4, exp: .74, sunI: 2.8, sunC: 0xffa860, hemiI: .2, env: .28, fog: 0xe8b596, top: 0x2b3f78, mid: 0xe8b596, bot: 0xe8b596 },
 };
 function setTime(k) {
   const t = TIMES[k];
@@ -107,7 +107,7 @@ function setTime(k) {
   Object.keys(U).forEach(n => s2.material.uniforms[n].value = U[n].value.clone ? U[n].value.clone() : U[n].value);
   if (envRT) envRT.dispose(); envRT = pmrem.fromScene(envScene); scene.environment = envRT.texture;
   scene.environmentIntensity = t.env;
-  scene.fog = new THREE.Fog(t.fog, 260, 900);
+  scene.fog = new THREE.Fog(t.fog, 210, 640);
 }
 setTime('day');
 
@@ -116,7 +116,7 @@ const pb = document.getElementById('pbi'), pc = document.getElementById('pc');
 const mgr = new THREE.LoadingManager();
 const draco = new DRACOLoader().setDecoderPath('./vendor/draco/');
 const loader = new GLTFLoader(mgr).setDRACOLoader(draco);
-loader.load('residence.glb?v=1', g => {
+loader.load('residence.glb?v=2', g => {
   const root = g.scene;
   root.traverse(o => {
     if (!o.isMesh) return;
@@ -130,7 +130,7 @@ loader.load('residence.glb?v=1', g => {
     if (/rail/.test(n)) { m.transparent = true; m.depthWrite = false; }
     if (/bloom|leaf|hedge|cypress|palm|plant|leafy/.test(n)) { m.envMapIntensity = .25; }
     if (/plaster|trim|groove|roof/.test(n)) { m.envMapIntensity = .35; m.color.multiplyScalar(.82); }
-    if (/soil_far/.test(n)) { m.color.setRGB(.86,.82,.74); }
+    if (/soil_far/.test(n)) { m.color.setRGB(.8,.78,.7); if (m.map) { m.map.repeat.set(.23, .23); } if (m.normalMap) { m.normalMap.repeat.set(.23, .23); } }
     if (/soil_far/.test(n)) { o.castShadow = false; }
   });
   scene.add(root);
