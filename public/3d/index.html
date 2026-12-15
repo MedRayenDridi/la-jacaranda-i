@@ -210,19 +210,19 @@ const ldb = document.getElementById('ldb'), ldp = document.getElementById('ldp')
 const mgr = new THREE.LoadingManager();
 const draco = new DRACOLoader().setDecoderPath('./vendor/draco/');
 const loader = new GLTFLoader(mgr).setDRACOLoader(draco);
-loader.load('residence.glb?v=4', g => {
+loader.load('residence.glb?v=5', g => {
   const root = g.scene;
   root.traverse(o => {
     if (!o.isMesh) return;
     const n = (o.material && o.material.name) || '';
-    o.castShadow = !/soil_far|asphalt|lawn|pave|water|deck_stone|curb/.test(n);
+    o.castShadow = !/soil_far|asphalt|lawn|pave|water|deck_stone|curb|sidewalk|ramp/.test(n);
     o.receiveShadow = true;
     const m = o.material;
     if (m.map) { m.map.anisotropy = renderer.capabilities.getMaxAnisotropy(); }
     if (/glass/.test(n)) { m.envMapIntensity = 1.4; m.roughness = .04; m.metalness = .9; }
     if (/water/.test(n)) { m.envMapIntensity = 1.2; m.roughness = .05; }
-    if (/rail/.test(n)) { m.transparent = true; m.depthWrite = false; }
-    if (/bloom|leaf|hedge|cypress|palm|plant|leafy/.test(n)) { m.envMapIntensity = .25; }
+    if (/rail|guard/.test(n)) { m.transparent = true; m.opacity = Math.min(m.opacity, .3); m.depthWrite = false; m.envMapIntensity = 1.2; }
+    if (/bloom|leaf|hedge|cypress|palm|plant|leafy/.test(n)) { m.envMapIntensity = .25; m.side = THREE.DoubleSide; }
     if (/plaster|trim|groove|roof/.test(n)) { m.envMapIntensity = .35; m.color.multiplyScalar(.82); }
     if (/soil_far/.test(n)) { m.color.setRGB(.8,.78,.7); if (m.map) { m.map.repeat.set(.23, .23); } if (m.normalMap) { m.normalMap.repeat.set(.23, .23); } }
     if (/soil_far/.test(n)) { o.castShadow = false; }
@@ -237,7 +237,7 @@ loader.load('residence.glb?v=4', g => {
 // camera presets (model traced from the architect's plans at true scale: 102.2 m along z, 44.1 m along x, y up)
 const VIEWS = {
   air:    { p: [-72, 50, 78], t: [0, 3, 0] },
-  street: { p: [-40, 1.7, -64], t: [-14, 5, -42] },
+  street: { p: [-37, 1.7, 64], t: [-15, 5.5, 30] },
   patio:  { p: [1, 7.5, 30], t: [0, 3.5, 0] },
 };
 let fly = null;
