@@ -105,7 +105,7 @@ function layout() {
   book.style.width = stage.style.width; book.style.height = ph + 'px';
   build();
 }
-function img(k, i) { return `books/${k}/${String(i).padStart(2, '0')}.jpg`; }
+function img(k, i) { return `books/${k}/${String(i).padStart(2, '0')}.jpg?v=3`; }
 function build() {
   book.innerHTML = ''; leaves = [];
   const { n, key, single, pw } = st;
