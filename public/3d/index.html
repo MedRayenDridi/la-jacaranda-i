@@ -272,7 +272,7 @@ function windify(m) {      // gentle sway of the foliage cards, stronger towards
        transformed.z += cos(uTime * 1.1 + ph * 1.2) * .06 * hw;`);
   };
 }
-loader.load('residence.glb?v=10', g => {
+loader.load('residence.glb?v=11', g => {
   const root = g.scene;
   root.traverse(o => {
     if (!o.isMesh) return;
